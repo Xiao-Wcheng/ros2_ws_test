@@ -1,0 +1,635 @@
+<robot name="11">
+  <link
+    name="base">
+    <inertial>
+      <origin
+        xyz="-0.101814441609565 -0.0147465765968584 -0.038934403231032"
+        rpy="0 0 0" />
+      <mass
+        value="16.5233376778751" />
+      <inertia
+        ixx="0.0596363586455178"
+        ixy="6.4449189666695E-05"
+        ixz="-8.92383955831356E-05"
+        iyy="0.152485620365332"
+        iyz="0.0015880136931959"
+        izz="0.187825520354914" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/base.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/base.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <link
+    name="lun1">
+    <inertial>
+      <origin
+        xyz="2.77555756156289E-17 3.29845975559628E-05 -0.0300000000000001"
+        rpy="0 0 0" />
+      <mass
+        value="0.079052048328242" />
+      <inertia
+        ixx="4.90144297457208E-05"
+        ixy="-2.19758300337331E-22"
+        ixz="3.02164201879059E-21"
+        iyy="4.90363791382749E-05"
+        iyz="-3.28465878434696E-20"
+        izz="3.88090436418233E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-lun1"
+    type="continuous">
+    <origin
+      xyz="0.2515 -0.15 -0.284200000000007"
+      rpy="1.5707963267949 0 1.5707963267949" />
+    <parent
+      link="base" />
+    <child
+      link="lun1" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="lun2">
+    <inertial>
+      <origin
+        xyz="-2.33146835171283E-15 -9.99200722162641E-16 -0.147"
+        rpy="0 0 0" />
+      <mass
+        value="0.119571379726981" />
+      <inertia
+        ixx="0.000910784130887866"
+        ixy="-9.09898673787988E-21"
+        ixz="-4.04425120503499E-18"
+        iyy="0.000910784130887866"
+        iyz="1.73347297150153E-18"
+        izz="6.58370021859527E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-lun2"
+    type="continuous">
+    <origin
+      xyz="-0.00799999999999965 -0.15 -0.284200000000008"
+      rpy="1.57079632679489 0 1.57079632679489" />
+    <parent
+      link="base" />
+    <child
+      link="lun2" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="lun3">
+    <inertial>
+      <origin
+        xyz="8.32667268468867E-17 3.29845975559628E-05 -0.0300000000000001"
+        rpy="0 0 0" />
+      <mass
+        value="0.0790520483282419" />
+      <inertia
+        ixx="4.90144297457207E-05"
+        ixy="7.61006864709928E-21"
+        ixz="-1.68161308131412E-20"
+        iyy="4.90363791382749E-05"
+        iyz="-2.57245954051797E-20"
+        izz="3.88090436418232E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-lun3"
+    type="continuous">
+    <origin
+      xyz="0.2515 0.149999999999999 -0.284200000000008"
+      rpy="1.5707963267949 0 1.5707963267949" />
+    <parent
+      link="base" />
+    <child
+      link="lun3" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="lun4">
+    <inertial>
+      <origin
+        xyz="-2.38697950294409E-15 -1.11022302462516E-15 -0.147"
+        rpy="0 0 0" />
+      <mass
+        value="0.119571379726981" />
+      <inertia
+        ixx="0.000910784130887866"
+        ixy="-1.30042060376036E-20"
+        ixz="-3.95759998425212E-18"
+        iyy="0.000910784130887866"
+        iyz="1.76678225784498E-18"
+        izz="6.58370021859527E-05" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/lun4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-lun4"
+    type="continuous">
+    <origin
+      xyz="-0.00799999999999965 0.149999999999999 -0.284200000000008"
+      rpy="1.57079632679489 0 1.57079632679489" />
+    <parent
+      link="base" />
+    <child
+      link="lun4" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="DG1">
+    <inertial>
+      <origin
+        xyz="0.270641093265886 -0.0609397346515651 -0.164844676914067"
+        rpy="0 0 0" />
+      <mass
+        value="2.07880693552295" />
+      <inertia
+        ixx="0.00581667916573241"
+        ixy="3.04956300196088E-07"
+        ixz="-4.10744977443045E-08"
+        iyy="0.00585687656368188"
+        iyz="-4.08636478023533E-10"
+        izz="0.000942492475969749" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/DG1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/DG1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-DG1"
+    type="prismatic">
+    <origin
+      xyz="0.17118 -0.27 -0.0625"
+      rpy="1.5708 0 1.5708" />
+    <parent
+      link="base" />
+    <child
+      link="DG1" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="-0.1"
+      upper="0.1"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="qigang">
+    <inertial>
+      <origin
+        xyz="0.132737565264858 0.239965523026838 0.159270795723622"
+        rpy="0 0 0" />
+      <mass
+        value="0.925788424759354" />
+      <inertia
+        ixx="0.000820182798591223"
+        ixy="-2.77406513276585E-11"
+        ixz="-1.17910114014638E-14"
+        iyy="0.0101272782762897"
+        iyz="-3.46581989972695E-13"
+        izz="0.00990426933379979" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/qigang.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/qigang.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-qigang"
+    type="prismatic">
+    <origin
+      xyz="0.029999 -0.0277 -0.017953"
+      rpy="1.5708 1.5708 0" />
+    <parent
+      link="DG1" />
+    <child
+      link="qigang" />
+    <axis
+      xyz="0 0 1" />
+    <limit
+      lower="0"
+      upper="0.1"
+      effort="0"
+      velocity="0" />
+  </joint>
+  <link
+    name="RB1">
+    <inertial>
+      <origin
+        xyz="0.0427509061946613 -0.0123408143773809 0.0358609736200739"
+        rpy="0 0 0" />
+      <mass
+        value="0.923053127936502" />
+      <inertia
+        ixx="0.000903336842417697"
+        ixy="-0.000262517396265809"
+        ixz="-0.000502494591800411"
+        iyy="0.00215491143312534"
+        iyz="-8.30339387477066E-05"
+        izz="0.00198400457357883" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB1.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB1.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-RB1"
+    type="continuous">
+    <origin
+      xyz="0.22147 0.017529 0.0089126"
+      rpy="0 0 0" />
+    <parent
+      link="base" />
+    <child
+      link="RB1" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="RB2">
+    <inertial>
+      <origin
+        xyz="-0.126674384380058 0.117103798566582 0.0390863082103199"
+        rpy="0 0 0" />
+      <mass
+        value="1.5578143344773" />
+      <inertia
+        ixx="0.0126746114636962"
+        ixy="0.0126508671892712"
+        ixz="-2.1124398091655E-05"
+        iyy="0.0146646172279975"
+        iyz="1.9521525069701E-05"
+        izz="0.0265759847535461" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB2.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB2.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-RB2"
+    type="continuous">
+    <origin
+      xyz="0.087529 0.029003 0.048587"
+      rpy="1.5708 0 3.0904" />
+    <parent
+      link="RB1" />
+    <child
+      link="RB2" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="RB3">
+    <inertial>
+      <origin
+        xyz="0.00890573008463369 0.041446377440345 -0.0441573911962046"
+        rpy="0 0 0" />
+      <mass
+        value="0.715532185586224" />
+      <inertia
+        ixx="0.00141043541845045"
+        ixy="-0.000114500664667772"
+        ixz="3.64200758941842E-05"
+        iyy="0.000525174058034159"
+        iyz="0.00018045513967685"
+        izz="0.0013827628452338" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB3.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB3.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-RB3"
+    type="continuous">
+    <origin
+      xyz="-0.27904 0.25795 -0.0015"
+      rpy="0 0 0" />
+    <parent
+      link="RB2" />
+    <child
+      link="RB3" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="RB4">
+    <inertial>
+      <origin
+        xyz="0.033474449183454 -0.000453402219381907 0.140270127962536"
+        rpy="0 0 0" />
+      <mass
+        value="0.696732631715629" />
+      <inertia
+        ixx="0.00670858127881519"
+        ixy="5.9798400017374E-06"
+        ixz="-0.00165238919107246"
+        iyy="0.00715326034480954"
+        iyz="2.22411780213029E-05"
+        izz="0.000746654176321052" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB4.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB4.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-RB4"
+    type="continuous">
+    <origin
+      xyz="-0.013008 0.10599 -0.0494"
+      rpy="2.4024 -1.5708 3.1346" />
+    <parent
+      link="RB3" />
+    <child
+      link="RB4" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+  <link
+    name="RB5">
+    <inertial>
+      <origin
+        xyz="0.000425930680554965 -0.0255718981273078 0.0428710829271332"
+        rpy="0 0 0" />
+      <mass
+        value="0.341393104739296" />
+      <inertia
+        ixx="0.000407760900551508"
+        ixy="3.90734027341423E-06"
+        ixz="-1.45568732702708E-06"
+        iyy="0.000172917518321238"
+        iyz="8.75701119531015E-05"
+        izz="0.000377185158956813" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB5.STL" />
+      </geometry>
+      <material
+        name="">
+        <color
+          rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="package://description/meshes/RB5.STL" />
+      </geometry>
+    </collision>
+  </link>
+  <joint
+    name="J-RB5"
+    type="continuous">
+    <origin
+      xyz="0.049996 -0.00067886 0.3232"
+      rpy="1.5708 -0.8246 -1.5844" />
+    <parent
+      link="RB4" />
+    <child
+      link="RB5" />
+    <axis
+      xyz="0 0 1" />
+  </joint>
+</robot>

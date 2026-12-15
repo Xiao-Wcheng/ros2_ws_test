@@ -1,0 +1,48 @@
+# ROS 2 and colcon
+build/
+install/
+log/
+logs/
+*.log
+.colcon/
+
+# CMake and native build products
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+CTestTestfile.cmake
+compile_commands.json
+Testing/
+cmake-build-*/
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.dll
+*.dylib
+*.exe
+
+# Python, packaging and tests
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.cache/
+*.egg-info/
+.eggs/
+dist/
+.venv*/
+venv/
+.coverage
+.coverage.*
+htmlcov/
+
+# Local editors and OS files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db

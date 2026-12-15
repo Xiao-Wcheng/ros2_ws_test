@@ -1,0 +1,64 @@
+detour_manager:
+  ros__parameters:
+    use_sim_time: true
+
+    scan_topic: /scan
+    odom_topic: /odom
+    map_topic: /map
+    coverage_state_topic: /coverage_state
+    active_segment_topic: /coverage_active_segment
+    original_segment_topic: /coverage_original_segment
+    detour_path_topic: /detour_path
+
+    odom_frame: odom
+    map_frame: map
+    base_frame: base_footprint
+
+    grid_resolution_m: 0.10
+    local_window_sizes_m: [6.0]
+    unknown_is_blocked: false
+    occupied_threshold: 65
+    free_threshold: 25
+
+    footprint_x_min_m: -0.3379
+    footprint_x_max_m: 0.7447
+    footprint_y_min_m: -0.3325
+    footprint_y_max_m: 0.3325
+    dynamic_extra_margin_m: 0.10
+
+    # Simulation stop gap measured from the real HOME body outline to the nearest obstacle surface.
+    obstacle_detection_distance_m: 0.10
+    # Gazebo motion stops instantly; real PLC deployment must retune reaction/braking terms from measured latency.
+    reaction_time_s: 0.0
+    assumed_deceleration_m_s2: 0.40
+    stop_buffer_m: 0.0
+    # Keep stale-map free cells behind a current hit unavailable until the
+    # obstacle is seen from another viewpoint.  This prevents cutting through
+    # the hidden body of a newly placed object.
+    dynamic_obstacle_shadow_m: 0.30
+
+    # Publish a rolling obstacle grid continuously, not only during planning.
+    local_grid_display_size_m: 6.0
+    local_grid_publish_frequency_hz: 1.0
+    observed_space_update_frequency_hz: 2.0
+    obstacle_wait_timeout_s: 5.0
+    clear_confirm_duration_s: 1.0
+    scan_timeout_s: 0.5
+    replan_retry_s: 0.20
+    astar_time_budget_s: 3.00
+    # If the executor does not acknowledge a published detour, stay stopped
+    # and replan instead of waiting indefinitely.
+    detour_accept_timeout_s: 1.5
+    return_search_step_m: 0.30
+    return_clearance_m: 0.10
+    robot_stopped_velocity_tolerance_m_s: 0.005
+    maximum_laser_range_m: 8.0
+    safety_check_frequency_hz: 20.0
+
+    # Primary detour: derive the rectangular bypass directly from the
+    # nearest blocking lidar cluster and the real body extents.
+    boundary_detour_enabled: true
+    boundary_cluster_gap_m: 0.20
+    boundary_corridor_margin_m: 0.10
+    boundary_clearance_m: 0.10
+    boundary_hidden_extent_m: 0.30

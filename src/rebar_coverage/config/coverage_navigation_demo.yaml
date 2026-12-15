@@ -1,0 +1,15 @@
+rebar_path_executor:
+  ros__parameters:
+    # Default coverage area.  HOME is (0,0), +Y is length, +X is width.
+    # Lateral motion uses complete 3-rebar groups (0.45 m), so a requested
+    # 4.00 m width has an effective robot center-line coverage width of 3.60 m.
+    # These two values may be changed with `ros2 param set` before /coverage_start.
+    width_m: 4.00
+    length_m: 4.00
+    rebar_pitch_m: 0.15
+    lateral_step_rebars: 3
+    longitudinal_speed_m_s: 0.15
+    lateral_speed_m_s: 0.10
+    start_longitudinal_direction: "+Y"
+    position_tolerance_m: 0.01
+    velocity_tolerance_m_s: 0.001

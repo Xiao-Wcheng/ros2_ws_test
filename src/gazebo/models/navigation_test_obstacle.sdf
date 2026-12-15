@@ -1,0 +1,23 @@
+<?xml version="1.0"?>
+<sdf version="1.6">
+  <model name="navigation_test_obstacle">
+    <static>true</static>
+    <link name="link">
+      <pose>0 0 0.40 0 0 0</pose>
+      <visual name="visual">
+        <geometry>
+          <box><size>0.45 0.20 0.80</size></box>
+        </geometry>
+        <material>
+          <ambient>0.90 0.75 0.10 1</ambient>
+          <diffuse>0.90 0.75 0.10 1</diffuse>
+        </material>
+      </visual>
+      <collision name="collision">
+        <geometry>
+          <box><size>0.45 0.20 0.80</size></box>
+        </geometry>
+      </collision>
+    </link>
+  </model>
+</sdf>

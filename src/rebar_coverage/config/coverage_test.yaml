@@ -1,0 +1,13 @@
+rebar_path_executor:
+  ros__parameters:
+    # Keep one three-step test route, but make the longitudinal legs long
+    # enough to place an obstacle and return to the original line beyond it.
+    width_m: 0.45
+    length_m: 2.00
+    rebar_pitch_m: 0.15
+    lateral_step_rebars: 3
+    longitudinal_speed_m_s: 0.15
+    lateral_speed_m_s: 0.10
+    start_longitudinal_direction: "+Y"
+    position_tolerance_m: 0.01
+    velocity_tolerance_m_s: 0.001
