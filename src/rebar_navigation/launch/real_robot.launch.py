@@ -44,6 +44,10 @@ def start_nodes(context):
     config = Path(value('config')).expanduser()
     settings = yaml.safe_load(config.read_text(encoding='utf-8'))
     mount = settings['real_executor']['ros__parameters']
+    port = value('port').strip() or settings['ydlidar_ros2_driver_node']['ros__parameters']['port']
+    plc_ip = value('plc_ip').strip() or settings['s7_plc_bridge']['ros__parameters']['plc_ip']
+    if not port or not plc_ip:
+        raise ValueError('Specify the lidar port and PLC address in the config or launch arguments')
     visual_scan = '/scan_stationary' if mount.get('stationary_scan_mode', False) else '/scan'
     share = Path(get_package_share_directory('rebar_navigation'))
     common = {'use_sim_time': False}
@@ -63,7 +67,7 @@ def start_nodes(context):
              name='display_joint_states', parameters=[common, home, {'rate': 10}],
              remappings=[('joint_states', '/display_joint_states')], output='screen'),
         Node(package='ydlidar_ros2_driver', executable='ydlidar_ros2_driver_node',
-             name='ydlidar_ros2_driver_node', parameters=[str(config), common, {'port': value('port')}],
+             name='ydlidar_ros2_driver_node', parameters=[str(config), common, {'port': port}],
              remappings=[('scan', '/scan_raw')], output='screen'),
         Node(package='gazebo', executable='lidar_self_filter.py', name='lidar_self_filter',
              parameters=[str(config), common], output='screen'),
@@ -84,7 +88,7 @@ def start_nodes(context):
                   'minimum_time_interval': 0.5, 'minimum_travel_distance': 0.05,
                   'minimum_travel_heading': 0.10, 'transform_timeout': 0.5}], output='screen'),
         Node(package='cart_control', executable='s7_plc_bridge', name='s7_plc_bridge',
-             parameters=[str(config), common, {'plc_ip': value('plc_ip')}], output='screen'),
+             parameters=[str(config), common, {'plc_ip': plc_ip, 'manual_mode': False}], output='screen'),
         Node(package='rebar_navigation', executable='execute_real', name='real_executor',
              parameters=[str(config), common, execution], output='screen'),
     ]
@@ -99,14 +103,14 @@ def generate_launch_description():
     share = Path(get_package_share_directory('rebar_navigation'))
     return LaunchDescription([
         DeclareLaunchArgument('config', default_value=str(share / 'config/real_robot.yaml')),
-        DeclareLaunchArgument('port', default_value='/dev/ttyUSB0'),
-        DeclareLaunchArgument('plc_ip', default_value='192.168.1.1'),
+        DeclareLaunchArgument('port', default_value='', description='Lidar port, empty uses YAML'),
+        DeclareLaunchArgument('plc_ip', default_value='', description='PLC address, empty uses YAML'),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
         DeclareLaunchArgument('direction', default_value='', choices=['', '+Y', '-Y'],
                               description='Body Y direction; empty uses the YAML value'),
         DeclareLaunchArgument('length_m', default_value='',
                               description='Longitudinal route length in metres; empty uses YAML'),
         DeclareLaunchArgument('max_lateral_offset_m', default_value='',
-                              description='Allowed lateral offset from original line; empty uses YAML'),
+                              description='Offset from route in metres, 0 forbids lateral detours, empty uses YAML'),
         OpaqueFunction(function=start_nodes),
     ])

@@ -25,8 +25,8 @@ struct S7Address {
 
 // ===== 旧 Qt 稳定版中已经验证的运动命令 =====
 constexpr uint8_t CMD_BINDING                      = 6;
-// 名称仅保留源代码兼容；现场确认 Q3.1 不能中途停止当前运动段。
-constexpr uint8_t CMD_EMERGENCY_STOP               = 7;
+// 现场确认 Q3.1 不能中途停止当前运动段。
+constexpr uint8_t CMD_LEGACY_Q31               = 7;
 constexpr uint8_t CMD_HORIZONTAL_FWD               = 8;
 constexpr uint8_t CMD_HORIZONTAL_BWD               = 9;
 constexpr uint8_t CMD_VERTICAL_FWD                 = 10;
@@ -35,11 +35,6 @@ constexpr uint8_t CMD_SET_FORWARD_DISTANCE         = 12;
 constexpr uint8_t CMD_SET_HORIZONTAL_REBAR_COUNT   = 13;
 constexpr uint8_t CMD_SET_FORWARD_SPEED            = 14;
 constexpr uint8_t CMD_SET_HORIZONTAL_SPEED         = 15;
-// 仅供原 Modbus 历史入口编译；S7 运动流程不发送这个命令。
-constexpr uint8_t CMD_START                        = 16;
-
-// 兼容旧名称。MD150 的真实语义是“本次横移需要经过的钢筋根数”。
-constexpr uint8_t CMD_SET_HORIZONTAL_DISTANCE = CMD_SET_HORIZONTAL_REBAR_COUNT;
 
 // ===== 旧 Qt 的运动完成握手 =====
 // 反向核对稳定版 Qt 可执行程序：
@@ -55,7 +50,7 @@ constexpr uint8_t CMD_VERTICAL_COMPLETE_RESET      = 26;
 inline const char* cmdName(uint8_t cmd) {
     switch (cmd) {
         case CMD_BINDING:                      return "绑扎钢筋";
-        case CMD_EMERGENCY_STOP:               return "历史Q3.1命令(非中途停车)";
+        case CMD_LEGACY_Q31:               return "历史Q3.1命令(非中途停车)";
         case CMD_HORIZONTAL_FWD:               return "横移前进(左)";
         case CMD_HORIZONTAL_BWD:               return "横移后退(右)";
         case CMD_VERTICAL_FWD:                 return "纵移前进";
@@ -76,7 +71,7 @@ inline std::map<uint8_t, S7Address> buildAddressMap() {
     return {
         // 位命令。
         {CMD_BINDING,        {S7_AREA_MK, 0, 62, 0, 0, 1}},
-        {CMD_EMERGENCY_STOP, {S7_AREA_PA, 0,  3, 1, 0, 1}},
+        {CMD_LEGACY_Q31, {S7_AREA_PA, 0,  3, 1, 0, 1}},
         {CMD_HORIZONTAL_FWD, {S7_AREA_MK, 0, 60, 3, 0, 1}},
         {CMD_HORIZONTAL_BWD, {S7_AREA_MK, 0, 60, 5, 0, 1}},
         {CMD_VERTICAL_FWD,   {S7_AREA_MK, 0, 50, 4, 0, 1}},

@@ -73,8 +73,10 @@ real_executor:
     start_longitudinal_direction: -Y
     longitudinal_speed_m_s: 0.05
     lateral_speed_m_s: 0.025
+    # Verify the site mapping before enabling lateral detours.
     positive_x_command: 9
     negative_x_command: 8
+    # Maximum offset from the planned lane. Zero disables lateral detours.
     max_lateral_offset_m: 0.0
     footprint:
     - -0.3379

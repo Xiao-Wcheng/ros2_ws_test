@@ -2,7 +2,13 @@
 
 本包把参考导航工程中的二维激光建图、定位和栅格搜索思路，改造成适合当前钢筋绑扎机器人底盘的 ROS 2 Humble 功能包。
 
-## 设计边界
+## 真机与仿真接口
+
+真机入口 `real_robot.launch.py` 运行 `execute_real` 与 S7 桥。指令走 `/plc/cart_command` 并带有非零请求编号，完成事件必须与当前动作匹配。真机运行时不得同时开启手动桥或第二个 S7 桥。通信细节见仓库内 `src/cart_control/README.md`。
+
+以下避障管理器、`/cart_command` 和 `/detour_path` 说明针对仿真。仿真和真机仍有共用的传感器话题及任务服务，须分开 ROS 域。仿真的即时停车行为不适用于真机。
+
+## 仿真设计边界
 
 当前底盘不能旋转，也不能同时执行 X、Y 两轴运动。因此本包：
 
@@ -49,7 +55,7 @@ X: -0.4379 m ～ +0.8447 m
 Y: -0.4325 m ～ +0.4325 m
 ```
 
-动态障碍额外余量为 0.20 m；安全检查 20 Hz，并结合当前速度、反应时间、制动距离和固定缓冲生成动态停车包络。障碍出现后先暂停并确认底盘真正停住，再等待 5 s；连续清空 1 s 则恢复，否则开始绕行。局部栅格以 3 Hz 持续发布，规划窗口依次尝试 6 m、10 m、14 m，未知区域和完整 footprint 不安全区域禁止进入。
+当前仿真配置的动态额外余量为 0.10 m；安全检查 20 Hz，并结合当前速度、反应时间、制动距离和固定缓冲生成动态停车包络。障碍出现后先暂停并确认底盘真正停住，再等待 5 s；连续清空 1 s 则恢复，否则开始绕行。局部栅格以 1 Hz 发布，窗口为 6 m。配置 `unknown_is_blocked: false` 允许栅格搜索考虑未知区域，不能用来判定真机通道安全。
 
 ## 启动入口
 
@@ -77,7 +83,7 @@ ros2 launch rebar_navigation gazebo_mapping.launch.py
 ros2 launch rebar_navigation gazebo_navigation_demo.launch.py
 ```
 
-该入口会自动在第一段 +Y 路线上放置一个不会与出生 footprint 重叠的测试障碍。详细验收步骤、状态序列和理论停车位置见工作空间根目录 `NAVIGATION_SAFETY_ACCEPTANCE.md`。
+该入口会自动在第一段 +Y 路线上放置一个不会与出生 footprint 重叠的测试障碍。离线测试覆盖执行器和接口逻辑，不含实机停车验收。
 
 加载序列化位姿图定位：
 
@@ -86,4 +92,4 @@ ros2 launch rebar_navigation gazebo_localization.launch.py \
   serialized_map:=/absolute/path/rebar_site
 ```
 
-完整安装、测试与演示步骤见工作空间根目录的 `NAVIGATION_MIGRATION_AND_TEST_GUIDE.md`。
+环境及验证命令见工作空间根目录的 `README.md`。

@@ -1,5 +1,10 @@
 # ROS 2 and colcon
 build/
+# Snap7 keeps its Linux makefile under build/. Keep outputs local.
+!/third_party/snap7/build/
+/third_party/snap7/build/*
+!/third_party/snap7/build/linux/
+/third_party/snap7/build/linux/filelist.txt
 install/
 log/
 logs/

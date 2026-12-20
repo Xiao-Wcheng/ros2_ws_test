@@ -5,6 +5,8 @@ a PLC completion. Pause/cancel prevent the NEXT segment and cannot brake.
 """
 
 import math
+import re
+import secrets
 import time
 from copy import deepcopy
 from collections import deque
@@ -112,14 +114,14 @@ class RealExecutor(Node):
             lateral_step_rebars=3, start_longitudinal_direction='+Y',
             longitudinal_speed_m_s=0.05,
             lateral_speed_m_s=0.025, clearance_m=0.10,
-            hidden_extent_m=0.30, max_lateral_offset_m=1.20,
+            hidden_extent_m=0.30, max_lateral_offset_m=0.0,
             footprint=[-0.3379, 0.7447, -0.3325, 0.3325],
             laser_x_m=-0.14, laser_y_m=0.0, laser_yaw_rad=math.pi,
             sensor_timeout_s=1.0, ack_timeout_s=3.0,
             motion_timeout_s=30.0, settle_timeout_s=8.0,
             stationary_speed_m_s=0.02, settle_time_s=0.4,
             pose_tolerance_m=0.08, yaw_tolerance_rad=0.10,
-            positive_x_command=8, negative_x_command=9,
+            positive_x_command=9, negative_x_command=8,
             min_scan_hits=20, min_direction_hits=3,
             require_full_scan_visibility=True,
             pause_before_detour=False, bypass_direction='', 
@@ -132,7 +134,10 @@ class RealExecutor(Node):
         self.validate_config()
         self.body = FootprintBounds(*self.cfg['footprint'])
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
-        self.command_pub = self.create_publisher(CartCommand, '/cart_command', 10)
+        self.command_pub = self.create_publisher(CartCommand, '/plc/cart_command', 10)
+        # Only one command may be outstanding. The trigger remains the last
+        # command until its matching completion, even if its ACK arrives late.
+        self.request_id = secrets.randbits(32) << 32
         self.status_pub = self.create_publisher(String, '/coverage_state', latched)
         self.path_pub = self.create_publisher(Path, '/coverage_active_segment', latched)
         self.route_pub = self.create_publisher(Path, '/coverage_original_segment', latched)
@@ -190,7 +195,7 @@ class RealExecutor(Node):
         if c['bypass_direction'] not in ('', '+X', '-X'):
             raise ValueError('bypass_direction must be empty, +X or -X')
         if c['max_lateral_offset_m'] < 0:
-            raise ValueError('max_lateral_offset_m must be nonnegative; 0 disables the cap')
+            raise ValueError('max_lateral_offset_m must be nonnegative; 0 forbids lateral detours')
         positive = ('width_m', 'length_m', 'rebar_pitch_m',
                     'lateral_step_rebars', 'longitudinal_speed_m_s', 'lateral_speed_m_s',
                     'sensor_timeout_s', 'ack_timeout_s', 'motion_timeout_s',
@@ -312,7 +317,7 @@ class RealExecutor(Node):
         if direction.endswith('X'):
             target_x = self.controller.position[0] + (distance if direction == '+X' else -distance)
             original_x = self.controller.steps[self.controller.step_index].target_x_m
-            if self.cfg['max_lateral_offset_m'] > 0 and abs(target_x-original_x) > self.cfg['max_lateral_offset_m'] + 1e-6:
+            if abs(target_x-original_x) > self.cfg['max_lateral_offset_m'] + 1e-6:
                 return False
         return True
 
@@ -373,6 +378,9 @@ class RealExecutor(Node):
         if self.state != 'CHECKING' or future is not self.ready_future:
             return
         self.ready_future = None
+        if time.monotonic() > self.deadline:
+            self.set_state('IDLE', 'PLC ready check timed out; no command sent')
+            return
         try:
             result = future.result()
             if not result.success:
@@ -433,11 +441,13 @@ class RealExecutor(Node):
     def ack_callback(self, msg):
         if self.awaiting is None or self.state != 'SENDING':
             return
-        try:
-            parts = dict(item.split('=', 1) for item in msg.data.split(';'))
-            cmd, ok = int(parts['cmd']), parts['ok'] == '1'
-        except (ValueError, KeyError):
+        ack = re.fullmatch(r'cmd=([0-9]{1,3});ok=([01]);id=([0-9]{1,20})', msg.data)
+        if not ack or int(ack[3]) != self.request_id:
             return
+        if time.monotonic() > self.deadline:
+            self.fail('SENDING timeout; uncertain command is never automatically retried')
+            return
+        cmd, ok = int(ack[1]), ack[2] == '1'
         if cmd != self.awaiting:
             self.fail('Unexpected command ACK; run only one command publisher')
             return
@@ -457,15 +467,23 @@ class RealExecutor(Node):
                 self.begin_settling()
 
     def complete_callback(self, msg):
+        if not self.motion_sent or self.motion_complete:
+            return
+        event = re.fullmatch(r'([a-z]+);id=([0-9]{1,20})', msg.data)
+        if not event or int(event[2]) != self.request_id:
+            return
+        axis = 'horizontal' if self.segment.direction.endswith('X') else 'longitudinal'
+        if event[1] != axis:
+            self.fail('PLC completion axis does not match the commanded segment')
+            return
         # Keep tracking a non-interruptible leg even after an ACK timeout or
         # fault. Only matching PLC completion closes the odometry motion gate.
         if not self.cfg['stationary_scan_mode']:
-            self.axis_odom.complete(msg.data, self.get_clock().now().nanoseconds / 1e9)
-        if not self.motion_sent or self.motion_complete or self.state not in ('SENDING', 'MOVING'):
+            self.axis_odom.complete(axis, self.get_clock().now().nanoseconds / 1e9)
+        if self.state not in ('SENDING', 'MOVING'):
             return
-        axis = 'horizontal' if self.segment.direction.endswith('X') else 'longitudinal'
-        if msg.data != axis:
-            self.fail('PLC completion axis does not match the commanded segment')
+        if time.monotonic() > self.deadline:
+            self.fail(f'{self.state} timeout; uncertain command is never automatically retried')
             return
         self.motion_complete = True
         self.after_scan_stamp = self.get_clock().now().nanoseconds / 1e9
@@ -499,7 +517,7 @@ class RealExecutor(Node):
         if direction.endswith('X'):
             original_x = self.controller.steps[self.controller.step_index].target_x_m
             target_x = self.controller.position[0] + (distance if direction == '+X' else -distance)
-            if self.cfg['max_lateral_offset_m'] > 0 and abs(target_x-original_x) > self.cfg['max_lateral_offset_m']+1e-6:
+            if abs(target_x-original_x) > self.cfg['max_lateral_offset_m']+1e-6:
                 return 'Detour exceeds max_lateral_offset_m'
         return None
 
@@ -573,14 +591,19 @@ class RealExecutor(Node):
                 self.set_state('BLOCKED', reason + '; motion trigger not sent; waiting for a clear scan')
                 return
             self.set_state('SENDING', f'{self.segment.direction}: scan clear; continuing unsent commands')
+            if self.request_id & 0xffffffff == 0xffffffff:
+                self.fail('PLC request ID sequence exhausted; restart the executor')
+                return
             cmd, value = self.commands.pop(0)
             self.awaiting = cmd
+            self.request_id += 1
             if cmd in (8, 9, 10, 11):
                 if not self.cfg['stationary_scan_mode']:
                     self.axis_odom.begin(self.segment.direction)
                 self.motion_sent = True
             self.deadline = now + self.cfg['ack_timeout_s']
-            self.command_pub.publish(CartCommand(cmd=int(cmd), value=float(value)))
+            self.command_pub.publish(CartCommand(
+                cmd=int(cmd), value=float(value), request_id=self.request_id))
             return
         if self.pause_requested:
             self.controller.pause()
@@ -613,7 +636,7 @@ class RealExecutor(Node):
             self.set_state('COMPLETED' if self.controller.completed else 'BLOCKED', reason)
             return
         original_x = self.controller.steps[self.controller.step_index].target_x_m
-        if self.cfg['max_lateral_offset_m'] > 0 and abs(self.segment.target_x_m-original_x) > self.cfg['max_lateral_offset_m']+1e-6:
+        if abs(self.segment.target_x_m-original_x) > self.cfg['max_lateral_offset_m']+1e-6:
             self.fail('Detour exceeds max_lateral_offset_m; check available rebar support')
             return
         reason = self.segment_block_reason(points)

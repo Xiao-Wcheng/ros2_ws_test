@@ -26,6 +26,11 @@ class Message:
         self.__dict__.update(kwargs)
 
 
+class TransformMessage:
+    def __init__(self):
+        self.transform = NS(translation=NS(x=0., y=0., z=0.))
+
+
 class PoseMessage:
     def __init__(self):
         self.header = header()
@@ -84,9 +89,9 @@ class FakeNode:
     def get_parameter(self, name):
         return NS(value=self.parameters[name])
 
-    def create_publisher(self, *_args):
+    def create_publisher(self, _kind, topic, _qos):
         messages = []
-        return NS(messages=messages, publish=messages.append)
+        return NS(topic=topic, messages=messages, publish=messages.append)
 
     def create_subscription(self, *args):
         return args
@@ -120,7 +125,9 @@ def runtime(monkeypatch):
                       'qos_profile_sensor_data': object()},
         'cart_control': {}, 'cart_control.msg': {'CartCommand': Message},
         'geometry_msgs': {}, 'geometry_msgs.msg': {
-            'Point32': Message, 'PolygonStamped': PolygonMessage, 'PoseStamped': PoseMessage},
+            'Point32': Message, 'PolygonStamped': PolygonMessage, 'PoseStamped': PoseMessage,
+            'TransformStamped': TransformMessage},
+        'tf2_ros': {'TransformBroadcaster': lambda node: NS(sendTransform=lambda tf: None)},
         'nav_msgs': {}, 'nav_msgs.msg': {'Odometry': object, 'Path': PathMessage},
         'sensor_msgs': {}, 'sensor_msgs.msg': {'LaserScan': object},
         'std_msgs': {}, 'std_msgs.msg': {'String': Message},
@@ -148,11 +155,15 @@ def refresh(node, advance=0., y=0.):
     node.scan_callback(NS(header=header('laser_link', node.ros_now),
                          angle_min=-math.pi, angle_increment=math.pi / 180.,
                          range_min=0.1, range_max=10., ranges=[5.] * 361))
-    node.odom_callback(NS(header=header('odom', node.ros_now),
-                         child_frame_id='base_footprint',
-                         pose=NS(pose=NS(position=NS(x=0., y=y, z=0.),
-                                         orientation=NS(x=0., y=0., z=0., w=1.))),
-                         twist=NS(twist=NS(linear=NS(x=0., y=0., z=0.)))))
+    lidar_odom(node, 0., y)
+
+
+def lidar_odom(node, x, y):
+    node.lidar_odom_callback(NS(
+        header=header('odom_lidar', node.ros_now), child_frame_id='base_footprint',
+        pose=NS(pose=NS(position=NS(x=x, y=y, z=0.),
+                        orientation=NS(x=0., y=0., z=0., w=1.))),
+        twist=NS(twist=NS(linear=NS(), angular=NS()))))
 
 
 def start(node):
@@ -162,8 +173,16 @@ def start(node):
     assert node.state == 'READY'
 
 
-def ack(node, cmd, ok=True):
-    node.ack_callback(Message(data=f'cmd={cmd};ok={int(ok)}'))
+def ack(node, cmd, ok=True, request_id=None):
+    if request_id is None:
+        request_id = node.command_pub.messages[-1].request_id
+    node.ack_callback(Message(data=f'cmd={cmd};ok={int(ok)};id={request_id}'))
+
+
+def complete(node, axis='longitudinal', request_id=None):
+    if request_id is None:
+        request_id = node.command_pub.messages[-1].request_id
+    node.complete_callback(Message(data=f'{axis};id={request_id}'))
 
 
 def published(node):
@@ -182,7 +201,8 @@ def dispatch(node):
 
 
 def finish_segment(node):
-    node.complete_callback(Message(data='longitudinal'))
+    refresh(node, advance=0.1, y=node.segment.target_y_m)
+    complete(node)
     refresh(node, advance=0.1, y=node.segment.target_y_m)
     node.tick()
     refresh(node, advance=0.5, y=node.segment.target_y_m)
@@ -222,7 +242,7 @@ def test_each_parameter_ack_is_required_before_motion_trigger(runtime):
 def test_completion_before_motion_ack_waits_for_both(runtime):
     node = runtime
     dispatch(node)
-    node.complete_callback(Message(data='longitudinal'))
+    complete(node)
     assert node.state == 'SENDING'
     assert node.controller.position == (0., 0.)
     node.tick()
@@ -237,7 +257,7 @@ def test_completion_before_motion_trigger_is_ignored(runtime):
     start(node)
     node.tick()
     node.tick()
-    node.complete_callback(Message(data='longitudinal'))
+    complete(node)
     assert not node.motion_complete
     assert node.controller.position == (0., 0.)
 
@@ -274,7 +294,7 @@ def test_motion_timeout_never_retries_or_sends_cmd7(runtime):
     refresh(node, advance=node.segment.distance_m / node.segment.speed_m_s
             + node.cfg['motion_timeout_s'] + 1.)
     node.tick()
-    node.complete_callback(Message(data='longitudinal'))
+    complete(node)
     node.tick()
     assert node.state == 'ERROR'
     assert [cmd for cmd, _ in published(node)] == [12, 14, 10]
@@ -300,7 +320,7 @@ def test_wrong_completion_axis_is_a_fault(runtime):
     node = runtime
     dispatch(node)
     ack(node, 10)
-    node.complete_callback(Message(data='horizontal'))
+    complete(node, 'horizontal')
     assert node.state == 'ERROR'
     assert node.controller.position == (0., 0.)
 
@@ -320,7 +340,7 @@ def test_completed_segment_does_not_advance_on_pre_completion_sensor_messages(ru
     node = runtime
     dispatch(node)
     ack(node, 10)
-    node.complete_callback(Message(data='longitudinal'))
+    complete(node)
     node.test_clock.now += 0.5
     node.ros_now += 0.5
     node.tick()
@@ -335,6 +355,12 @@ def test_scan_loss_during_motion_forbids_following_segment_without_fake_stop(run
     ack(node, 10)
     node.test_clock.now += 1.1
     node.ros_now += 1.1
+    node.tick()
+    assert node.state == 'MOVING'  # An issued PLC segment cannot be interrupted.
+    complete(node)
+    node.tick()
+    assert node.state == 'SETTLING'
+    node.test_clock.now += node.cfg['settle_timeout_s'] + 0.1
     node.tick()
     assert node.state == 'ERROR'
     assert [cmd for cmd, _ in published(node)] == [12, 14, 10]
@@ -381,7 +407,7 @@ def test_plc_fault_never_advances_or_restarts_motion(runtime):
     dispatch(node)
     node.fault_callback(Message(data='Connection lost'))
     ack(node, 10)
-    node.complete_callback(Message(data='longitudinal'))
+    complete(node)
     node.tick()
     assert node.state == 'ERROR'
     assert not node.start_callback(None, NS()).success
@@ -443,11 +469,7 @@ def raycast_scene(node, position, box=None, advance=0.05):
     node.scan_callback(NS(header=header('laser_link', node.ros_now),
                          angle_min=-math.pi, angle_increment=increment,
                          range_min=0.12, range_max=8., ranges=ranges))
-    node.odom_callback(NS(header=header('odom', node.ros_now),
-                         child_frame_id='base_footprint',
-                         pose=NS(pose=NS(position=NS(x=x, y=y, z=0.),
-                                         orientation=NS(x=0., y=0., z=0., w=1.))),
-                         twist=NS(twist=NS(linear=NS(x=0., y=0., z=0.)))))
+    lidar_odom(node, x, y)
 
 
 def drive_complete_route(node, length, box=None):
@@ -516,7 +538,7 @@ def drive_complete_route(node, length, box=None):
             assert node.state == 'MOVING', node.reason
             assert node.controller.position == previous_position
             axis = 'horizontal' if segment.direction.endswith('X') else 'longitudinal'
-            node.complete_callback(Message(data=axis))
+            complete(node, axis)
             assert node.state == 'SETTLING'
     pytest.fail(f'Route did not finish: {detail}')
 
@@ -534,6 +556,7 @@ def test_real_node_completes_empty_1p5m_route_in_one_command(runtime):
 
 
 def test_real_node_raycast_box_bypass_returns_to_original_line_at_1p5m(runtime):
+    runtime.cfg['max_lateral_offset_m'] = 1.2
     directions = drive_complete_route(runtime, length=1.50,
                                       box=(-0.10, 0.10, 0.75, 0.95))
     assert '+X' in directions and '-X' in directions
@@ -548,6 +571,7 @@ def test_real_node_raycast_box_bypass_returns_to_original_line_at_1p5m(runtime):
 
 def test_lateral_batch_waits_for_completion_and_new_scan_then_adds_only_one_rebar(runtime):
     node = runtime
+    node.cfg.update(max_lateral_offset_m=1.2, positive_x_command=8, negative_x_command=9)
     original_box = (-0.10, 0.10, 0.75, 0.95)
     raycast_scene(node, (0., 0.), original_box)
     start(node)
@@ -569,7 +593,7 @@ def test_lateral_batch_waits_for_completion_and_new_scan_then_adds_only_one_reba
     assert node.state == 'MOVING'
     assert node.controller.position == (0., 0.)
     assert len(published(node)) == 3
-    node.complete_callback(Message(data='horizontal'))
+    complete(node, 'horizontal')
     node.test_clock.now += 0.2
     node.ros_now += 0.2
     node.tick()
@@ -596,3 +620,87 @@ def test_lateral_batch_waits_for_completion_and_new_scan_then_adds_only_one_reba
         assert node.awaiting == cmd
         ack(node, cmd)
     assert published(node)[3:] == [(13, 1.), (15, 25.), (8, 0.)]
+
+
+def test_real_commands_have_isolated_topic_and_increasing_request_ids(runtime):
+    dispatch(runtime)
+    assert runtime.command_pub.topic == '/plc/cart_command'
+    ids = [msg.request_id for msg in runtime.command_pub.messages]
+    assert 0 < ids[0] < ids[1] < ids[2] < 2**64
+
+
+def test_untagged_stale_or_malformed_ack_does_not_advance(runtime):
+    node = runtime
+    start(node)
+    node.tick()
+    node.tick()
+    first = node.command_pub.messages[-1].request_id
+    for data in ('cmd=12;ok=1', 'cmd=12;ok=1;id=0', f'cmd=12;ok=1;id={first};id=0',
+                 f'cmd=12;ok=1;id={first + 1}', f'cmd=12;ok=0;id={first + 1}'):
+        node.ack_callback(Message(data=data))
+        node.tick()
+        assert node.awaiting == 12 and node.state == 'SENDING'
+        assert published(node) == [(12, 1500.)]
+    ack(node, 12)
+    node.tick()
+    ack(node, 12, request_id=first)
+    assert node.awaiting == 14 and node.state == 'SENDING'
+
+
+def test_previous_completion_cannot_close_active_odometry_or_release_motion(runtime):
+    node = runtime
+    dispatch(node)
+    first = node.command_pub.messages[0].request_id
+    node.complete_callback(Message(data='longitudinal'))
+    complete(node, request_id=first)
+    assert not node.motion_complete and node.axis_odom.end_stamp is None
+    ack(node, 10)
+    complete(node, 'horizontal', request_id=first)
+    assert node.state == 'MOVING' and node.axis_odom.end_stamp is None
+    complete(node)
+    assert node.state == 'SETTLING' and node.axis_odom.end_stamp is not None
+
+
+def test_ack_received_after_deadline_before_timer_fails_closed(runtime):
+    start(runtime)
+    runtime.tick()
+    runtime.tick()
+    refresh(runtime, advance=runtime.cfg['ack_timeout_s'] + .1)
+    ack(runtime, 12)
+    runtime.tick()
+    assert runtime.state == 'ERROR'
+    assert published(runtime) == [(12, 1500.)]
+
+
+def test_late_completion_before_timer_cannot_advance(runtime):
+    dispatch(runtime)
+    ack(runtime, 10)
+    runtime.test_clock.now = runtime.deadline + .1
+    complete(runtime)
+    assert runtime.state == 'ERROR'
+    assert runtime.controller.position == (0., 0.)
+
+
+def test_zero_lateral_offset_disallows_detour(runtime):
+    node = runtime
+    assert node.cfg['max_lateral_offset_m'] == 0.
+    raycast_scene(node, (0., 0.), (-0.10, 0.10, 0.75, 0.95))
+    start(node)
+    for _ in range(4):
+        node.tick()
+    assert node.state == 'BLOCKED'
+    assert published(node) == []
+
+
+def test_positive_limit_allows_calibrated_x_command(runtime):
+    node = runtime
+    node.cfg['max_lateral_offset_m'] = .6
+    raycast_scene(node, (0., 0.), (-0.10, 0.10, 0.75, 0.95))
+    start(node)
+    node.tick()
+    assert node.segment.direction == '+X'
+    for command in (13, 15, 9):
+        node.tick()
+        assert node.awaiting == command
+        ack(node, command)
+    assert node.state == 'MOVING'

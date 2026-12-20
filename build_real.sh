@@ -1,47 +1,136 @@
 #!/usr/bin/env bash
-# Ubuntu 22.04 / ROS 2 Humble. Builds the existing packages plus lidar/odometry.
+# Ubuntu 22.04 / ROS 2 Humble.
 set -euo pipefail
 
+usage() {
+  echo "用法：bash build_real.sh [--s7-only | --cart-only] [--check | --install-deps]"
+  echo "  默认仅构建真机工作区，不下载依赖、不启动节点。"
+  echo "  --cart-only      只构建 S7 通信桥和诊断工具。--s7-only 是同义选项。"
+  echo "  --check          只读检查本机依赖，不编译、不联网、不调用 sudo。"
+  echo "  --install-deps   先用 sudo 和 apt 安装常用依赖，再构建。Snap7 优先使用项目内的副本。"
+}
+
 task_install_deps=false
-case "${1:-}" in
-  --install-deps) task_install_deps=true ;;
-  '') ;;
-  -h|--help)
-    echo 'Usage: bash build_real.sh [--install-deps]'
-    echo 'Use --install-deps once if ROS/system dependencies are missing.'
-    exit 0 ;;
-  *) echo "Unknown argument: $1" >&2; exit 2 ;;
-esac
-if [[ $# -gt 1 ]]; then
-  echo 'Usage: bash build_real.sh [--install-deps]' >&2
+task_check=false
+task_cart_only=false
+for arg in "$@"; do
+  case "$arg" in
+    --install-deps) task_install_deps=true ;;
+    --check) task_check=true ;;
+    --cart-only|--s7-only) task_cart_only=true ;;
+    -h|--help) usage; exit 0 ;;
+    *) echo "未知选项 $arg" >&2; usage >&2; exit 2 ;;
+  esac
+done
+if $task_check && $task_install_deps; then
+  echo "--check 与 --install-deps 不能同时使用。" >&2
   exit 2
 fi
 
 task_ws="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-if [[ ! -f /opt/ros/humble/setup.bash ]]; then
+task_ros=/opt/ros/humble
+task_usr=/usr
+cd -- "$task_ws"
+
+# Mirror the two dependency sets in both the offline check and optional apt step.
+ros_packages=(ament_cmake ament_index_python rclcpp std_msgs std_srvs launch launch_ros
+              rosidl_default_generators rosidl_default_runtime)
+system_packages=(build-essential cmake python3-colcon-common-extensions
+                 python3-setuptools python3-yaml)
+if ! $task_cart_only; then
+  ros_packages+=(rclpy rmw sensor_msgs geometry_msgs nav_msgs visualization_msgs
+                 tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2
+                 xacro robot_state_publisher joint_state_publisher)
+  system_packages+=(libeigen3-dev libboost-dev)
+fi
+
+missing=0
+report_missing() {
+  echo "[缺少] $1"
+  missing=$((missing + 1))
+}
+require_file() {
+  local label=$1 path
+  shift
+  for path in "$@"; do
+    [[ -f "$path" && -r "$path" ]] && return 0
+  done
+  report_missing "$label"
+}
+
+# Select the header and library as a pair. A partial checkout should never
+# silently combine a local header with a different system library.
+snap7_root="$task_ws/third_party/snap7"
+snap7_include="$snap7_root/release/wrappers/c-cpp"
+snap7_library="$snap7_root/build/bin/linux/libsnap7.so"
+check_snap7() {
+  if [[ -d "$snap7_root" ]]; then
+    echo "Snap7 使用项目目录 $snap7_root"
+    require_file "$snap7_include/snap7.h" "$snap7_include/snap7.h"
+    require_file "${snap7_library}（可用 make -C third_party/snap7/build/linux all 生成）" "$snap7_library"
+  else
+    require_file "Snap7 头文件 snap7.h" "$task_usr/local/include/snap7.h" "$task_usr/include/snap7.h"
+    require_file "Snap7 开发库 libsnap7.so" "$task_usr/local/lib/libsnap7.so" "$task_usr/lib/libsnap7.so" "$task_usr/lib"/*-linux-gnu/libsnap7.so
+  fi
+}
+
+check_environment() {
+  local package tool
+  local include="$task_usr/include" python="$task_usr/bin/python3"
+  if $task_cart_only; then
+    echo "只读检查 S7 通信与诊断工具依赖"
+  else
+    echo "只读检查真机工作区依赖（不含完整 Gazebo 仿真环境）"
+  fi
+  for tool in cmake colcon c++ make python3; do
+    command -v "$tool" >/dev/null || report_missing "命令 $tool"
+  done
+  if [[ ! -x "$python" ]]; then
+    report_missing "系统 Python 3（${python}）"
+  else
+    "$python" -IB -c 'import sys; sys.exit(sys.version_info[:2] != (3, 10))' ||
+      report_missing "Ubuntu 22.04 / ROS 2 Humble 对应的系统 Python 3.10"
+    for package in yaml setuptools; do
+      "$python" -IB -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec(sys.argv[1]) is None)' "$package" ||
+        report_missing "系统 Python 模块 ${package}（python3-${package}）"
+    done
+  fi
+  if [[ -n "${CONDA_PREFIX:-}" || -n "${VIRTUAL_ENV:-}" || ! "$(command -v python3 || true)" -ef "$python" ]]; then
+    echo "[提示] Conda、虚拟环境或自定义 Python 路径可能干扰 ROS。建议用系统 Python 3.10 的干净终端。"
+  fi
+  check_snap7
+  if ! $task_cart_only; then
+    require_file "Eigen3（libeigen3-dev）" "$include/eigen3/Eigen/Core"
+    require_file "Boost（libboost-dev）" "$include/boost/version.hpp"
+    require_file "仓库内 YDLidar-SDK 源码" third_party/YDLidar-SDK/CMakeLists.txt
+  fi
+  require_file "ROS 2 Humble 初始化脚本 $task_ros/setup.bash" "$task_ros/setup.bash"
+  for package in "${ros_packages[@]}"; do
+    require_file "ROS 包 ${package}（ros-humble-${package//_/-}）" "$task_ros/share/$package/package.xml"
+  done
+  echo "共缺少 $missing 项。仅检查项目文件、系统路径、命令和 Python，未验证链接、设备或通信。"
+  [[ $missing -eq 0 ]]
+}
+
+if $task_check; then
+  check_environment
+  exit 0
+fi
+if [[ ! -f "$task_ros/setup.bash" ]]; then
   echo 'ROS 2 Humble is missing. Run this script on the Ubuntu ROS computer.' >&2
   exit 1
 fi
-# Start from a fresh terminal, without sourcing the old 1008 workspace.
+# Start from a fresh terminal without sourcing another workspace.
 set +u
-source /opt/ros/humble/setup.bash
+source "$task_ros/setup.bash"
 set -u
-cd -- "$task_ws"
 
 if $task_install_deps; then
+  for package in "${ros_packages[@]}"; do
+    system_packages+=("ros-humble-${package//_/-}")
+  done
   sudo apt-get update
-  sudo apt-get install -y \
-    build-essential cmake libncurses-dev libeigen3-dev libboost-dev \
-    python3-colcon-common-extensions python3-setuptools python3-yaml \
-    ros-humble-ament-cmake ros-humble-ament-index-python \
-    ros-humble-rclcpp ros-humble-rclpy ros-humble-rmw \
-    ros-humble-rosidl-default-generators ros-humble-rosidl-default-runtime \
-    ros-humble-launch ros-humble-launch-ros \
-    ros-humble-std-msgs ros-humble-std-srvs ros-humble-sensor-msgs \
-    ros-humble-geometry-msgs ros-humble-nav-msgs ros-humble-visualization-msgs \
-    ros-humble-tf2 ros-humble-tf2-ros ros-humble-tf2-geometry-msgs \
-    ros-humble-eigen3-cmake-module ros-humble-slam-toolbox ros-humble-rviz2 \
-    ros-humble-xacro ros-humble-robot-state-publisher ros-humble-joint-state-publisher
+  sudo apt-get install -y "${system_packages[@]}"
 fi
 
 for task_command in cmake colcon c++ python3; do
@@ -51,35 +140,57 @@ for task_command in cmake colcon c++ python3; do
   fi
 done
 
-# Reuse the Snap7 installation that already runs cart_control. Check linkage
-# only: this program is never executed and never connects to the PLC.
+# Link only. Never run the probe or contact a PLC.
+check_snap7
+(( missing == 0 )) || exit 1
+snap7_flags=(-I/usr/local/include -L/usr/local/lib)
+if [[ -d "$snap7_root" ]]; then
+  snap7_flags=("-I$snap7_include" "-L${snap7_library%/*}")
+fi
 mkdir -p build
 task_snap7_probe="$task_ws/build/.snap7_link_check"
 if ! printf '#include <snap7.h>\nint main() { return Cli_Create() == 0; }\n' |
-    c++ -x c++ - -L/usr/local/lib -lsnap7 -o "$task_snap7_probe"; then
-  echo 'Snap7 development files are missing: snap7.h and libsnap7.so.' >&2
-  echo 'Reuse the existing cart_control Snap7 installation on this Ubuntu computer.' >&2
-  echo 'Common locations: /usr/local/include/snap7.h and /usr/local/lib/libsnap7.so.' >&2
+    c++ "${snap7_flags[@]}" -x c++ - -lsnap7 -o "$task_snap7_probe"; then
+  echo 'Snap7 链接失败，请核对头文件、动态库架构和编译器输出。' >&2
   exit 1
 fi
 rm -f -- "$task_snap7_probe"
 
-task_sdk_prefix="$task_ws/build/ydlidar_sdk_install"
-cmake -S third_party/YDLidar-SDK -B build/ydlidar_sdk \
-  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$task_sdk_prefix" \
-  -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DBUILD_SHARED_LIBS=OFF \
-  -DCMAKE_DISABLE_FIND_PACKAGE_SWIG=TRUE -DSWIG_FOUND=FALSE
-cmake --build build/ydlidar_sdk --parallel 2
-cmake --install build/ydlidar_sdk
-export CMAKE_PREFIX_PATH="$task_sdk_prefix${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
+if $task_cart_only; then
+  # Restrict discovery, too. Other ROS packages and the SDK may be absent.
+  task_selection=(--base-paths src/cart_control --packages-select cart_control)
+else
+  task_sdk_prefix="$task_ws/build/ydlidar_sdk_install"
+  cmake -S third_party/YDLidar-SDK -B build/ydlidar_sdk \
+    -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$task_sdk_prefix" \
+    -DBUILD_EXAMPLES=OFF -DBUILD_TEST=OFF -DBUILD_SHARED_LIBS=OFF \
+    -DCMAKE_DISABLE_FIND_PACKAGE_SWIG=TRUE -DSWIG_FOUND=FALSE
+  cmake --build build/ydlidar_sdk --parallel 2
+  cmake --install build/ydlidar_sdk
+  export CMAKE_PREFIX_PATH="$task_sdk_prefix${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
 
-# The package named gazebo also holds the existing scan-filter scripts.
-# Its CMake needs only ament_cmake; this neither builds nor starts Gazebo.
-colcon build --symlink-install --packages-select \
-  cart_control description bringup rebar_coverage rebar_navigation gazebo \
-  ydlidar_ros2_driver rf2o_laser_odometry \
+  # The local gazebo package supplies the lidar filter without starting Gazebo.
+  task_selection=(--packages-select cart_control description bringup rebar_coverage
+                  rebar_navigation gazebo ydlidar_ros2_driver rf2o_laser_odometry)
+fi
+
+# Clear cached paths so a previous system SDK cannot override the local pair.
+colcon build --symlink-install "${task_selection[@]}" \
   --parallel-workers 2 --cmake-force-configure \
-  --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release
+  --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
+    -USNAP7_INCLUDE_DIR -USNAP7_LIBRARY \
+    -DCART_BUILD_S7=ON
+
+if $task_cart_only; then
+  for entry in s7_plc_bridge plc_scanner; do
+    if [[ ! -x "install/cart_control/lib/cart_control/$entry" ]]; then
+      echo "缺少 cart_control 可执行文件 $entry" >&2
+      exit 1
+    fi
+  done
+  echo "cart_control 已构建，未启动节点。环境脚本为 $task_ws/install/setup.bash"
+  exit 0
+fi
 
 # Check installed entry points without starting any node or connecting to PLC.
 set +u
@@ -101,7 +212,7 @@ entries = {
     'slam_toolbox': ('sync_slam_toolbox_node',),
     'robot_state_publisher': ('robot_state_publisher',),
     'joint_state_publisher': ('joint_state_publisher',),
-    'cart_control': ('s7_plc_bridge',),
+    'cart_control': ('s7_plc_bridge', 'plc_scanner'),
     'rebar_navigation': ('execute_real',),
     'rviz2': ('rviz2',),
 }
