@@ -1,0 +1,324 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="binding_robot_arm" params="use_robot_collision">
+    <!-- Rotate at the common base bore. The RB1 mesh, mass centre,
+         collision and J-RB2 compensate the CAD frame offset at q1=0. -->
+    <link name="RB1">
+      <inertial>
+        <origin xyz="0.0437209061946613 0.0051881856226191 0.0358609736200739" rpy="0 0 0"/>
+        <mass value="0.923053127936502"/>
+        <inertia ixx="0.000903336842417697" ixy="-0.000262517396265809" ixz="-0.000502494591800411" iyy="0.00215491143312534" iyz="-8.30339387477066E-05" izz="0.00198400457357883"/>
+      </inertial>
+      <visual name="RB1_housing">
+        <origin xyz="0.00097 0.017529 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB1_housing.STL"/></geometry>
+        <material name="arm_housing"/>
+      </visual>
+      <visual name="RB1_seal">
+        <origin xyz="0.00097 0.017529 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB1_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB1_trim">
+        <origin xyz="0.00097 0.017529 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB1_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB1_proximal">
+          <origin xyz="0 0 0.03175" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0441" length="0.0945"/>
+          </geometry>
+        </collision>
+        <collision name="RB1_distal">
+          <origin xyz="0.0863728742 0.0050364329 0.048587" rpy="0 1.5707963268 1.5196036732"/>
+          <geometry>
+            <cylinder radius="0.0461" length="0.0833"/>
+          </geometry>
+        </collision>
+        <collision name="RB1_shoulder">
+          <origin xyz="0.04415 0.00315 0.0379" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0725 0.0833 0.0976"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="RB2">
+      <inertial>
+        <origin xyz="-0.126674384380058 0.117103798566582 0.0390863082103199" rpy="0 0 0"/>
+        <mass value="1.5578143344773"/>
+        <inertia ixx="0.0126746114636962" ixy="0.0126508671892712" ixz="-2.1124398091655E-05" iyy="0.0146646172279975" iyz="1.9521525069701E-05" izz="0.0265759847535461"/>
+      </inertial>
+      <visual name="RB2_housing">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB2_housing.STL"/></geometry>
+        <material name="arm_housing"/>
+      </visual>
+      <visual name="RB2_seal">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB2_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB2_shell">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB2_shell.STL"/></geometry>
+        <material name="arm_shell"/>
+      </visual>
+      <visual name="RB2_trim">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB2_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB2_proximal">
+          <origin xyz="0 0 0.03595" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0441" length="0.0721"/>
+          </geometry>
+        </collision>
+        <collision name="RB2_distal">
+          <origin xyz="-0.27904 0.25795 0.03235" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0379" length="0.0649"/>
+          </geometry>
+        </collision>
+        <collision name="RB2_beam">
+          <origin xyz="-0.1394825481 0.1289403787 0.0387" rpy="0 0 2.3954487898"/>
+          <geometry>
+            <box size="0.3729 0.0858 0.0664"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="RB3">
+      <inertial>
+        <origin xyz="0.00890573008463369 0.041446377440345 -0.0441573911962046" rpy="0 0 0"/>
+        <mass value="0.715532185586224"/>
+        <inertia ixx="0.00141043541845045" ixy="-0.000114500664667772" ixz="3.64200758941842E-05" iyy="0.000525174058034159" iyz="0.00018045513967685" izz="0.0013827628452338"/>
+      </inertial>
+      <visual name="RB3_housing">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB3_housing.STL"/></geometry>
+        <material name="arm_housing"/>
+      </visual>
+      <visual name="RB3_seal">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB3_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB3_trim">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB3_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB3_proximal">
+          <origin xyz="0 0 -0.04155" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0381" length="0.0863"/>
+          </geometry>
+        </collision>
+        <collision name="RB3_distal">
+          <origin xyz="0.0247709005 0.0710635462 -0.0494" rpy="0 1.5707963268 2.3954073464"/>
+          <geometry>
+            <cylinder radius="0.0351" length="0.1061"/>
+          </geometry>
+        </collision>
+        <collision name="RB3_elbow">
+          <origin xyz="0.0071 0.0439 -0.04755" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0698 0.101 0.0735"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="RB4">
+      <inertial>
+        <origin xyz="0.033474449183454 -0.000453402219381907 0.140270127962536" rpy="0 0 0"/>
+        <mass value="0.696732631715629"/>
+        <inertia ixx="0.00670858127881519" ixy="5.9798400017374E-06" ixz="-0.00165238919107246" iyy="0.00715326034480954" iyz="2.22411780213029E-05" izz="0.000746654176321052"/>
+      </inertial>
+      <visual name="RB4_housing">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB4_housing.STL"/></geometry>
+        <material name="arm_housing"/>
+      </visual>
+      <visual name="RB4_seal">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB4_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB4_shell">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB4_shell.STL"/></geometry>
+        <material name="arm_shell"/>
+      </visual>
+      <visual name="RB4_trim">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB4_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB4_wrist">
+          <origin xyz="0.0697941687 -0.000948151 0.3232" rpy="0 1.5707963268 3.1279916775"/>
+          <geometry>
+            <cylinder radius="0.03" length="0.0428"/>
+          </geometry>
+        </collision>
+        <collision name="RB4_proximal">
+          <origin xyz="0.002 0 0.03125" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0382" length="0.0597"/>
+          </geometry>
+        </collision>
+        <collision name="RB4_bend">
+          <origin xyz="0.0299807821 0 0.1142099626" rpy="0 0.4475199752 0"/>
+          <geometry>
+            <cylinder radius="0.0333" length="0.1483"/>
+          </geometry>
+        </collision>
+        <collision name="RB4_beam">
+          <origin xyz="0.0633533248 -0.001 0.2435332484" rpy="0 0.0996686525 0"/>
+          <geometry>
+            <cylinder radius="0.0318" length="0.1522"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="RB5">
+      <inertial>
+        <origin xyz="0.000425930680554965 -0.0255718981273078 0.0428710829271332" rpy="0 0 0"/>
+        <mass value="0.341393104739296"/>
+        <inertia ixx="0.000407760900551508" ixy="3.90734027341423E-06" ixz="-1.45568732702708E-06" iyy="0.000172917518321238" iyz="8.75701119531015E-05" izz="0.000377185158956813"/>
+      </inertial>
+      <visual name="RB5_housing">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB5_housing.STL"/></geometry>
+        <material name="arm_housing"/>
+      </visual>
+      <visual name="RB5_seal">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB5_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB5_shell">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB5_shell.STL"/></geometry>
+        <material name="arm_shell"/>
+      </visual>
+      <visual name="RB5_trim">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB5_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB5_proximal">
+          <origin xyz="0 0 0.04015" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0322" length="0.0775"/>
+          </geometry>
+        </collision>
+        <collision name="RB5_distal">
+          <origin xyz="0.0007161567 -0.0429895049 0.0497999678" rpy="0 1.5707963268 -1.5541318723"/>
+          <geometry>
+            <cylinder radius="0.0324" length="0.0863"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <!-- CAD-space simulation limits only. J1-J5 use the fitted RML63-B
+         model branch. Keep J6 restricted pending winding/zero calibration.
+         See docs/architecture/RML63-D435i.md before interpreting these angles. -->
+    <joint name="J-RB1" type="revolute">
+      <origin xyz="0.2205 0 0.0089126" rpy="0 0 0"/>
+      <parent link="base"/>
+      <child link="RB1"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-3.05549" upper="3.15787" effort="100.0" velocity="1.0"/>
+    </joint>
+    <joint name="J-RB2" type="revolute">
+      <origin xyz="0.088499 0.046532 0.048587" rpy="1.5708 0 3.0904"/>
+      <parent link="RB1"/>
+      <child link="RB2"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-3.93133" upper="2.28203" effort="100.0" velocity="1.0"/>
+    </joint>
+    <joint name="J-RB3" type="revolute">
+      <origin xyz="-0.27904 0.25795 -0.0015" rpy="0 0 0"/>
+      <parent link="RB2"/>
+      <child link="RB3"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-2.53068" upper="3.10672" effort="100.0" velocity="1.0"/>
+    </joint>
+    <joint name="J-RB4" type="revolute">
+      <origin xyz="-0.013008 0.10599 -0.0494" rpy="2.4024 -1.5708 3.1346"/>
+      <parent link="RB3"/>
+      <child link="RB4"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-3.09307" upper="3.12028" effort="100.0" velocity="1.0"/>
+    </joint>
+    <joint name="J-RB5" type="revolute">
+      <origin xyz="0.049996 -0.00067886 0.3232" rpy="1.5708 -0.8246 -1.5844"/>
+      <parent link="RB4"/>
+      <child link="RB5"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-0.80635" upper="5.40701" effort="100.0" velocity="1.0"/>
+    </joint>
+    <!-- The CAD exporter merged the rotary flange into RB5. Retain its
+         original vertex coordinates with the inverse of J-RB6 at q6=0. -->
+    <link name="RB6">
+      <inertial>
+        <origin xyz="-0.00092265 0.000094391 -0.012705" rpy="0 0 0"/>
+        <mass value="0.065037"/>
+        <inertia ixx="2.1144e-05" ixy="-2.2803e-08" ixz="2.5415e-08" iyy="1.8109e-05" iyz="1.0256e-08" izz="3.19e-05"/>
+      </inertial>
+      <visual name="RB6_flange">
+        <origin xyz="0.04967984553374 0.003457288568515 -0.1135454559898" rpy="-1.570796601475 -0.01666445453052 1.640269535882"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB6_flange.STL"/></geometry>
+        <material name="arm_flange"/>
+      </visual>
+      <visual name="RB6_seal">
+        <origin xyz="0.04967984553374 0.003457288568515 -0.1135454559898" rpy="-1.570796601475 -0.01666445453052 1.640269535882"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB6_seal.STL"/></geometry>
+        <material name="arm_seal"/>
+      </visual>
+      <visual name="RB6_trim">
+        <origin xyz="0.04967984553374 0.003457288568515 -0.1135454559898" rpy="-1.570796601475 -0.01666445453052 1.640269535882"/>
+        <geometry><mesh filename="package://robot_description/meshes/RB6_trim.STL"/></geometry>
+        <material name="arm_trim"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="RB6_flange">
+          <origin xyz="0 0 -0.0145" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0393" length="0.0292"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="J-RB6" type="revolute">
+      <!-- Face centre and outward normal measured in the G-Robot RB5 frame.
+           Limits use the standard RealMan rml_63.urdf for simulation only. -->
+      <origin xyz="0.001891779551339 -0.1135297091167 0.0497999677756" rpy="-1.570800283181 1.501323122284 -3.124932145901"/>
+      <parent link="RB5"/>
+      <child link="RB6"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="8.0" friction="2.0"/>
+      <limit lower="-3.14" upper="3.14" effort="100" velocity="1"/>
+    </joint>
+    <!-- tool0 is the outward-facing flange frame. -->
+    <link name="tool0"/>
+    <joint name="RB6_to_tool0" type="fixed">
+      <parent link="RB6"/>
+      <child link="tool0"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

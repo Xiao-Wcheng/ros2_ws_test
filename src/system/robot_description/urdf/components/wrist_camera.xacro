@@ -1,0 +1,67 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="wrist_camera" params="use_robot_collision">
+    <!-- STEP mounting plate and camera housing. The driver owns optical frames. -->
+    <link name="d435i_mount_link">
+      <xacro:measured_inertial key="d435i_mount_link"/>
+      <visual>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/D435i_mount.STL"/>
+        </geometry>
+        <material name="mount_metal">
+          <color rgba="0.35 0.39 0.43 1"/>
+        </material>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="d435i_mount_link_upper_plate">
+          <origin xyz="0.0002007762 0.1242500018 0.0036498967" rpy="-1.5738382603 -1.5706176457 0.0030409354"/>
+          <geometry>
+            <box size="0.0087 0.1002 0.0493"/>
+          </geometry>
+        </collision>
+        <collision name="d435i_mount_link_flange_plate">
+          <origin xyz="0.000050686 0.0339000019 0.0036499726" rpy="-1.5738382603 -1.5706176457 0.0030409354"/>
+          <geometry>
+            <box size="0.0087 0.0919 0.132"/>
+          </geometry>
+        </collision>
+        <collision name="d435i_mount_link_extension_plate">
+          <origin xyz="0.0000179725 0.0420500545 0.1003499755" rpy="-1.5738382603 -1.5706176457 0.0030409354"/>
+          <geometry>
+            <box size="0.1853 0.092 0.0111"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="RB6_to_d435i_mount" type="fixed">
+      <parent link="RB6"/>
+      <child link="d435i_mount_link"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    <link name="d435i_body_link">
+      <xacro:measured_inertial key="d435i_body_link"/>
+      <visual>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/D435i.STL"/>
+        </geometry>
+        <material name="d435i_housing">
+          <color rgba="0.90 0.93 0.96 1"/>
+        </material>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="d435i_body_link_housing">
+          <origin xyz="0 0 0" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0244 0.091 0.025"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="d435i_mount_to_body" type="fixed">
+      <parent link="d435i_mount_link"/>
+      <child link="d435i_body_link"/>
+      <!-- Housing bounding-box centre. X points out of the lens face. -->
+      <origin xyz="0.000241927617 0.135981734589 0.019611878812" rpy="-1.57383826032 -1.57061764572 0.003040935406"/>
+    </joint>
+  </xacro:macro>
+</robot>

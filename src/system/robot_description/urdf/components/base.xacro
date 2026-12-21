@@ -1,0 +1,327 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="binding_robot_base" params="use_robot_collision">
+    <link name="base">
+      <inertial>
+        <origin xyz="-0.101814441609565 -0.0147465765968584 -0.038934403231032" rpy="0 0 0"/>
+        <mass value="16.5233376778751"/>
+        <inertia ixx="0.0596363586455178" ixy="6.4449189666695E-05" ixz="-8.92383955831356E-05" iyy="0.152485620365332" iyz="0.0015880136931959" izz="0.187825520354914"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/base.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="base_screen">
+          <origin xyz="-0.1709 0.11485 0.11695" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.3342 0.1485 0.2341"/>
+          </geometry>
+        </collision>
+        <collision name="base_power">
+          <origin xyz="-0.16465 -0.071 0.069" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.2303 0.1922 0.1382"/>
+          </geometry>
+        </collision>
+        <collision name="base_pedestal">
+          <origin xyz="0.21675 0 -0.05855" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1147 0.1072 0.1115"/>
+          </geometry>
+        </collision>
+        <collision name="base_deck">
+          <origin xyz="-0.005 0 -0.0106" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6626 0.5202 0.0214"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_skirt">
+          <origin xyz="-0.005 -0.2837 -0.07245" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6626 0.0152 0.1413"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_lip">
+          <origin xyz="-0.005 -0.2406 -0.01" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6626 0.1014 0.0202"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_rail">
+          <origin xyz="-0.005 -0.24 -0.0477" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6602 0.0402 0.0532"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_channel">
+          <origin xyz="-0.0245 -0.2006 -0.19495" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.4522 0.0014 0.1017"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_skirt">
+          <origin xyz="-0.005 0.2837 -0.07245" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6626 0.0152 0.1413"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_lip">
+          <origin xyz="-0.005 0.2406 -0.01" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6626 0.1014 0.0202"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_rail">
+          <origin xyz="-0.005 0.24 -0.0477" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6602 0.0402 0.0532"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_channel">
+          <origin xyz="-0.0245 0.2006 -0.19495" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.4522 0.0014 0.1017"/>
+          </geometry>
+        </collision>
+        <collision name="base_rear_panel">
+          <origin xyz="-0.3368 0 -0.0715" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0014 0.5822 0.1432"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_panel">
+          <origin xyz="0.3268 0 -0.0715" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0014 0.5822 0.1432"/>
+          </geometry>
+        </collision>
+        <collision name="base_rear_left_handle">
+          <origin xyz="-0.2355 -0.27625 0.01505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1632 0.1127 0.0727"/>
+          </geometry>
+        </collision>
+        <collision name="base_rear_right_handle">
+          <origin xyz="-0.237 0.27625 0.01505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1662 0.1127 0.0727"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_left_handle">
+          <origin xyz="0.227 -0.27625 0.01505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1662 0.1127 0.0727"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_right_handle">
+          <origin xyz="0.227 0.27625 0.01505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1662 0.1127 0.0727"/>
+          </geometry>
+        </collision>
+        <collision name="base_actuator_box">
+          <origin xyz="-0.1519 0 -0.1967" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.301 0.1962 0.1052"/>
+          </geometry>
+        </collision>
+        <collision name="base_rear_left_hub">
+          <origin xyz="-0.313 -0.15 -0.22305" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0452 0.1026 0.1603"/>
+          </geometry>
+        </collision>
+        <collision name="base_rear_right_hub">
+          <origin xyz="-0.313 0.15 -0.22305" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0452 0.1026 0.1603"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_beam">
+          <origin xyz="-0.155 -0.15 -0.23945" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.3502 0.1002 0.0127"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_beam">
+          <origin xyz="-0.155 0.15 -0.23945" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.3502 0.1002 0.0127"/>
+          </geometry>
+        </collision>
+        <collision name="base_left_pin">
+          <origin xyz="0.021 -0.15 -0.2381" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0422 0.0702 0.1302"/>
+          </geometry>
+        </collision>
+        <collision name="base_right_pin">
+          <origin xyz="0.021 0.15 -0.22365" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0422 0.0952 0.1591"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_right_hub">
+          <origin xyz="0.284 0.15 -0.223" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0852 0.1026 0.1602"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_right_support">
+          <origin xyz="0.2215 0.15 -0.26815" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.1192 0.1002 0.0701"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_left_pin">
+          <origin xyz="0.172 -0.15 -0.27365" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0202 0.0702 0.0591"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_right_post">
+          <origin xyz="0.2215 0.191 -0.0727" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0402 0.0202 0.1032"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_centre_panel">
+          <origin xyz="0.2515 -0.00005 -0.2097" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0202 0.1977 0.1312"/>
+          </geometry>
+        </collision>
+        <collision name="base_front_left_hub">
+          <origin xyz="0.284 -0.14985 -0.22305" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0852 0.1029 0.1603"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="lun1">
+      <inertial>
+        <origin xyz="2.77555756156289E-17 3.29845975559628E-05 -0.0300000000000001" rpy="0 0 0"/>
+        <mass value="0.079052048328242"/>
+        <inertia ixx="4.90144297457208E-05" ixy="-2.19758300337331E-22" ixz="3.02164201879059E-21" iyy="4.90363791382749E-05" iyz="-3.28465878434696E-20" izz="3.88090436418233E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/lun1.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="lun1_roller">
+          <origin xyz="0 0 -0.03" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0301" length="0.0602"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="lun2">
+      <inertial>
+        <origin xyz="-2.33146835171283E-15 -9.99200722162641E-16 -0.147" rpy="0 0 0"/>
+        <mass value="0.119571379726981"/>
+        <inertia ixx="0.000910784130887866" ixy="-9.09898673787988E-21" ixz="-4.04425120503499E-18" iyy="0.000910784130887866" iyz="1.73347297150153E-18" izz="6.58370021859527E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/lun2.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="lun2_roller">
+          <origin xyz="0 0 -0.147" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0251" length="0.3002"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="lun3">
+      <inertial>
+        <origin xyz="8.32667268468867E-17 3.29845975559628E-05 -0.0300000000000001" rpy="0 0 0"/>
+        <mass value="0.0790520483282419"/>
+        <inertia ixx="4.90144297457207E-05" ixy="7.61006864709928E-21" ixz="-1.68161308131412E-20" iyy="4.90363791382749E-05" iyz="-2.57245954051797E-20" izz="3.88090436418232E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/lun3.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="lun3_roller">
+          <origin xyz="0 0 -0.03" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0301" length="0.0602"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="lun4">
+      <inertial>
+        <origin xyz="-2.38697950294409E-15 -1.11022302462516E-15 -0.147" rpy="0 0 0"/>
+        <mass value="0.119571379726981"/>
+        <inertia ixx="0.000910784130887866" ixy="-1.30042060376036E-20" ixz="-3.95759998425212E-18" iyy="0.000910784130887866" iyz="1.76678225784498E-18" izz="6.58370021859527E-05"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/lun4.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="lun4_roller">
+          <origin xyz="0 0 -0.147" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0251" length="0.3002"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="J-lun1" type="continuous">
+      <origin xyz="0.2515 -0.15 -0.284200000000007" rpy="1.5707963267949 0 1.5707963267949"/>
+      <parent link="base"/>
+      <child link="lun1"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="2.0" friction="1.0"/>
+      <limit effort="30.0" velocity="20.0"/>
+    </joint>
+    <joint name="J-lun2" type="continuous">
+      <origin xyz="-0.00799999999999965 -0.15 -0.284200000000008" rpy="1.57079632679489 0 1.57079632679489"/>
+      <parent link="base"/>
+      <child link="lun2"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="2.0" friction="1.0"/>
+      <limit effort="30.0" velocity="20.0"/>
+    </joint>
+    <joint name="J-lun3" type="continuous">
+      <origin xyz="0.2515 0.149999999999999 -0.284200000000008" rpy="1.5707963267949 0 1.5707963267949"/>
+      <parent link="base"/>
+      <child link="lun3"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="2.0" friction="1.0"/>
+      <limit effort="30.0" velocity="20.0"/>
+    </joint>
+    <joint name="J-lun4" type="continuous">
+      <origin xyz="-0.00799999999999965 0.149999999999999 -0.284200000000008" rpy="1.57079632679489 0 1.57079632679489"/>
+      <parent link="base"/>
+      <child link="lun4"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="2.0" friction="1.0"/>
+      <limit effort="30.0" velocity="20.0"/>
+    </joint>
+  </xacro:macro>
+</robot>

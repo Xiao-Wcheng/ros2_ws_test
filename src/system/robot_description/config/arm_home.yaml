@@ -1,0 +1,17 @@
+arm_home_publisher:
+  ros__parameters:
+    joint_names:
+      - J-RB1
+      - J-RB2
+      - J-RB3
+      - J-RB4
+      - J-RB5
+      - J-RB6
+
+    # Simulation/display HOME. J-RB6 = -pi/2 turns the camera from base +X toward +Y.
+    positions: [0.0, -0.824, 1.568, 0.0, 0.7, -1.5707963267948966]
+
+    # Move slowly to HOME after the controller becomes active.
+    move_duration_sec: 3.0
+    publish_retries: 1
+    controller_wait_timeout_sec: 30.0

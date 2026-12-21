@@ -1,0 +1,124 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+  - Class: rviz_common/Tool Properties
+    Name: Tool Properties
+Visualization Manager:
+  Class: ""
+  Global Options:
+    Background Color: 48; 48; 48
+    Fixed Frame: map
+    Frame Rate: 30
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Name: Ground Grid
+      Enabled: true
+      Cell Size: 0.5
+      Plane: XY
+    - Class: rviz_default_plugins/Map
+      Name: SLAM Map
+      Enabled: true
+      Topic:
+        Value: /map
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Map
+      Name: Local Grid
+      Enabled: true
+      Alpha: 0.45
+      Topic:
+        Value: /robot_navigation/local_grid
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/LaserScan
+      Name: Laser Scan
+      Enabled: true
+      Topic:
+        Value: /scan
+        Reliability Policy: Best Effort
+      Size (Pixels): 3
+      Style: Points
+    - Class: rviz_default_plugins/RobotModel
+      Name: Robot
+      Enabled: true
+      Description Topic:
+        Value: /robot_description
+        Durability Policy: Transient Local
+    - Class: rviz_default_plugins/Path
+      Name: Detour Path
+      Enabled: true
+      Topic:
+        Value: /detour_path
+        Durability Policy: Volatile
+        Reliability Policy: Reliable
+      Line Style: Lines
+      Line Width: 0.10
+      Pose Style: Arrows
+      Pose Arrow Shaft Length: 0.25
+      Pose Arrow Head Length: 0.15
+      Pose Arrow Shaft Diameter: 0.04
+      Pose Arrow Head Diameter: 0.08
+    - Class: rviz_default_plugins/Path
+      Name: Original Coverage Segment
+      Enabled: true
+      Topic:
+        Value: /coverage_original_segment
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Line Style: Lines
+      Line Width: 0.01
+      Pose Style: Arrows
+      Pose Arrow Shaft Length: 0.25
+      Pose Arrow Head Length: 0.15
+      Pose Arrow Shaft Diameter: 0.04
+      Pose Arrow Head Diameter: 0.08
+    - Class: rviz_default_plugins/Path
+      Name: Active Coverage Segment
+      Enabled: true
+      Topic:
+        Value: /coverage_active_segment
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Line Style: Lines
+      Line Width: 0.06
+      Pose Style: Arrows
+      Pose Arrow Shaft Length: 0.25
+      Pose Arrow Head Length: 0.15
+      Pose Arrow Shaft Diameter: 0.04
+      Pose Arrow Head Diameter: 0.08
+    - Class: rviz_default_plugins/Polygon
+      Name: Planning Footprint
+      Enabled: true
+      Topic:
+        Value: /robot_navigation/footprint
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Polygon
+      Name: Safety Stop Corridor
+      Enabled: true
+      Topic:
+        Value: /robot_navigation/safety_corridor
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/TF
+      Name: TF
+      Enabled: true
+      Show Names: true
+      Show Axes: true
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+    - Class: rviz_default_plugins/FocusCamera
+    - Class: rviz_default_plugins/Measure
+    - Class: rviz_default_plugins/SetInitialPose
+      Topic: /initialpose
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 8
+      Pitch: 1.2
+      Yaw: 0.8
+Window Geometry:
+  Width: 1280
+  Height: 800

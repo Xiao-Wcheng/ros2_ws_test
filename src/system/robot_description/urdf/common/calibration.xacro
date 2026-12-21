@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:property name="calibration_path" value="$(arg calibration_file)"/>
+  <xacro:property name="assembly" value="${xacro.load_yaml(calibration_path)}"/>
+
+  <xacro:macro name="check_calibration_flag" params="record field">
+    <xacro:unless value="${record.get('verified', False) is False or record.get('verified') is True}">
+      ${xacro.fatal(field, 'verified must be a YAML boolean')}
+    </xacro:unless>
+  </xacro:macro>
+
+  <xacro:macro name="check_calibration_values" params="values count field">
+    <xacro:unless value="${python.isinstance(values, list) and len(values) == count
+                          and bool not in map(python.type, values)
+                          and python.all(map(math.isfinite, values))}">
+      ${xacro.fatal(field, 'requires', count, 'finite numbers')}
+    </xacro:unless>
+  </xacro:macro>
+
+  <xacro:macro name="calibration_frame" params="parent child record">
+    <xacro:property name="position" value="${record['xyz_m']}"/>
+    <xacro:property name="angles" value="${record['rpy_rad']}"/>
+    <xacro:check_calibration_values values="${position}" count="3" field="${child} xyz_m"/>
+    <xacro:check_calibration_values values="${angles}" count="3" field="${child} rpy_rad"/>
+    <link name="${child}"/>
+    <joint name="${parent}_to_${child}" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <origin xyz="${' '.join(map(str, position))}" rpy="${' '.join(map(str, angles))}"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:macro name="assembly_frames" params="">
+    <xacro:property name="tip_ref" value="${assembly.get('tool0_to_arm_tip', dict())}"/>
+    <xacro:property name="camera_ref" value="${assembly.get('d435i_body_to_camera', dict())}"/>
+    <xacro:check_calibration_flag record="${tip_ref}" field="tool0_to_arm_tip"/>
+    <xacro:check_calibration_flag record="${camera_ref}" field="d435i_body_to_camera"/>
+    <xacro:if value="${tip_ref.get('verified', False)}">
+      <xacro:calibration_frame parent="tool0" child="arm_tip_ref" record="${tip_ref}"/>
+      <xacro:calibration_frame parent="arm_tip_ref" child="abc_tcp" record="${assembly['arm_tip_to_abc']}"/>
+    </xacro:if>
+    <xacro:if value="${camera_ref.get('verified', False)}">
+      <xacro:calibration_frame parent="d435i_body_link" child="camera_link" record="${camera_ref}"/>
+    </xacro:if>
+  </xacro:macro>
+
+  <xacro:macro name="measured_inertial" params="key">
+    <xacro:property name="body" value="${assembly.get('inertials', dict()).get(key, dict())}"/>
+    <xacro:check_calibration_flag record="${body}" field="${key}"/>
+    <xacro:if value="${body.get('verified', False)}">
+      <xacro:property name="mass_kg" value="${body['mass_kg']}"/>
+      <xacro:property name="com" value="${body['com_m']}"/>
+      <xacro:property name="J" value="${body['inertia_kg_m2']}"/>
+      <xacro:unless value="${python.type(mass_kg) in (int, float) and math.isfinite(mass_kg) and mass_kg > 0}">
+        ${xacro.fatal(key, 'requires positive measured mass_kg')}
+      </xacro:unless>
+      <xacro:check_calibration_values values="${com}" count="3" field="${key} com_m"/>
+      <xacro:check_calibration_values values="${J}" count="6" field="${key} inertia_kg_m2"/>
+      <!-- For a volumetric body C = trace(J)/2 * Identity - J must be
+           positive definite. Test the three leading principal minors of C. -->
+      <xacro:property name="half_trace" value="${(J[0] + J[3] + J[5]) / 2.0}"/>
+      <xacro:property name="cx" value="${half_trace - J[0]}"/>
+      <xacro:property name="cy" value="${half_trace - J[3]}"/>
+      <xacro:property name="cz" value="${half_trace - J[5]}"/>
+      <xacro:property name="minor" value="${cx*cy - J[1]*J[1]}"/>
+      <xacro:property name="det" value="${minor*cz - cx*J[4]*J[4] - cy*J[2]*J[2] - 2*J[1]*J[2]*J[4]}"/>
+      <xacro:unless value="${cx > 0 and minor > 0 and det > 0 and math.isfinite(det)}">
+        ${xacro.fatal(key, 'invalid rigid-body inertia tensor about centre of mass')}
+      </xacro:unless>
+      <inertial>
+        <origin xyz="${' '.join(map(str, com))}" rpy="0 0 0"/>
+        <mass value="${mass_kg}"/>
+        <inertia ixx="${J[0]}" ixy="${J[1]}" ixz="${J[2]}" iyy="${J[3]}" iyz="${J[4]}" izz="${J[5]}"/>
+      </inertial>
+    </xacro:if>
+  </xacro:macro>
+</robot>

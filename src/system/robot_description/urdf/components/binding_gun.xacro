@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="binding_gun" params="use_robot_collision binding_tip_xyz">
+    <!-- MOD880_275.step. Local -X points towards the tip. The topmost housing
+         feature is 20 mm below the horizontal plate. Centred, flush fit. -->
+    <joint name="tool0_to_binding_gun" type="fixed">
+      <parent link="tool0"/>
+      <child link="binding_gun_link"/>
+      <origin xyz="0.04007196435033 0.01113135543756 0.3028247176039" rpy="0.003041933524816 1.57061764572 -3.138551718184"/>
+    </joint>
+    <link name="binding_gun_link">
+      <xacro:measured_inertial key="binding_gun_link"/>
+      <visual name="mod880_18191c">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_18191c.STL"/></geometry>
+        <material name="mod880_18191c"><color rgba="0.094117647 0.098039216 0.109803922 1"/></material>
+      </visual>
+      <visual name="mod880_1c1e21">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_1c1e21.STL"/></geometry>
+        <material name="mod880_1c1e21"><color rgba="0.109803922 0.117647059 0.129411765 1"/></material>
+      </visual>
+      <visual name="mod880_1c914e">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_1c914e.STL"/></geometry>
+        <material name="mod880_1c914e"><color rgba="0.109803922 0.568627451 0.305882353 1"/></material>
+      </visual>
+      <visual name="mod880_212427">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_212427.STL"/></geometry>
+        <material name="mod880_212427"><color rgba="0.129411765 0.141176471 0.152941176 1"/></material>
+      </visual>
+      <visual name="mod880_222427">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_222427.STL"/></geometry>
+        <material name="mod880_222427"><color rgba="0.133333333 0.141176471 0.152941176 1"/></material>
+      </visual>
+      <visual name="mod880_23262c">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_23262c.STL"/></geometry>
+        <material name="mod880_23262c"><color rgba="0.137254902 0.149019608 0.172549020 1"/></material>
+      </visual>
+      <visual name="mod880_30343a">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_30343a.STL"/></geometry>
+        <material name="mod880_30343a"><color rgba="0.188235294 0.203921569 0.227450980 1"/></material>
+      </visual>
+      <visual name="mod880_363b42">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_363b42.STL"/></geometry>
+        <material name="mod880_363b42"><color rgba="0.211764706 0.231372549 0.258823529 1"/></material>
+      </visual>
+      <visual name="mod880_363c44">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_363c44.STL"/></geometry>
+        <material name="mod880_363c44"><color rgba="0.211764706 0.235294118 0.266666667 1"/></material>
+      </visual>
+      <visual name="mod880_383d42">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_383d42.STL"/></geometry>
+        <material name="mod880_383d42"><color rgba="0.219607843 0.239215686 0.258823529 1"/></material>
+      </visual>
+      <visual name="mod880_412019">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_412019.STL"/></geometry>
+        <material name="mod880_412019"><color rgba="0.254901961 0.125490196 0.098039216 1"/></material>
+      </visual>
+      <visual name="mod880_434b53">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_434b53.STL"/></geometry>
+        <material name="mod880_434b53"><color rgba="0.262745098 0.294117647 0.325490196 1"/></material>
+      </visual>
+      <visual name="mod880_45494c">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_45494c.STL"/></geometry>
+        <material name="mod880_45494c"><color rgba="0.270588235 0.286274510 0.298039216 1"/></material>
+      </visual>
+      <visual name="mod880_484b51">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_484b51.STL"/></geometry>
+        <material name="mod880_484b51"><color rgba="0.282352941 0.294117647 0.317647059 1"/></material>
+      </visual>
+      <visual name="mod880_4a5056">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_4a5056.STL"/></geometry>
+        <material name="mod880_4a5056"><color rgba="0.290196078 0.313725490 0.337254902 1"/></material>
+      </visual>
+      <visual name="mod880_4d5257">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_4d5257.STL"/></geometry>
+        <material name="mod880_4d5257"><color rgba="0.301960784 0.321568627 0.341176471 1"/></material>
+      </visual>
+      <visual name="mod880_50575c">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_50575c.STL"/></geometry>
+        <material name="mod880_50575c"><color rgba="0.313725490 0.341176471 0.360784314 1"/></material>
+      </visual>
+      <visual name="mod880_6d757c">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_6d757c.STL"/></geometry>
+        <material name="mod880_6d757c"><color rgba="0.427450980 0.458823529 0.486274510 1"/></material>
+      </visual>
+      <visual name="mod880_7c848b">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_7c848b.STL"/></geometry>
+        <material name="mod880_7c848b"><color rgba="0.486274510 0.517647059 0.545098039 1"/></material>
+      </visual>
+      <visual name="mod880_9da2a7">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_9da2a7.STL"/></geometry>
+        <material name="mod880_9da2a7"><color rgba="0.615686275 0.635294118 0.654901961 1"/></material>
+      </visual>
+      <visual name="mod880_a1a6a9">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_a1a6a9.STL"/></geometry>
+        <material name="mod880_a1a6a9"><color rgba="0.631372549 0.650980392 0.662745098 1"/></material>
+      </visual>
+      <visual name="mod880_a8adb0">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_a8adb0.STL"/></geometry>
+        <material name="mod880_a8adb0"><color rgba="0.658823529 0.678431373 0.690196078 1"/></material>
+      </visual>
+      <visual name="mod880_a9aca9">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_a9aca9.STL"/></geometry>
+        <material name="mod880_a9aca9"><color rgba="0.662745098 0.674509804 0.662745098 1"/></material>
+      </visual>
+      <visual name="mod880_d8461d">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_d8461d.STL"/></geometry>
+        <material name="mod880_d8461d"><color rgba="0.847058824 0.274509804 0.113725490 1"/></material>
+      </visual>
+      <visual name="mod880_e24d20">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_e24d20.STL"/></geometry>
+        <material name="mod880_e24d20"><color rgba="0.886274510 0.301960784 0.125490196 1"/></material>
+      </visual>
+      <visual name="mod880_e4dab3">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_e4dab3.STL"/></geometry>
+        <material name="mod880_e4dab3"><color rgba="0.894117647 0.854901961 0.701960784 1"/></material>
+      </visual>
+      <visual name="mod880_ec5325">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_ec5325.STL"/></geometry>
+        <material name="mod880_ec5325"><color rgba="0.925490196 0.325490196 0.145098039 1"/></material>
+      </visual>
+      <visual name="mod880_fa8e2f">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_fa8e2f.STL"/></geometry>
+        <material name="mod880_fa8e2f"><color rgba="0.980392157 0.556862745 0.184313725 1"/></material>
+      </visual>
+      <visual name="mod880_fb662a">
+        <geometry><mesh filename="package://robot_description/meshes/mod880/mod880_fb662a.STL"/></geometry>
+        <material name="mod880_fb662a"><color rgba="0.984313725 0.400000000 0.164705882 1"/></material>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <!-- The hook is enclosed, including the empty throat. These are
+             conservative diagnostic volumes, not a rebar contact model. -->
+        <collision name="gun_body">
+          <origin xyz="0.170 0 0.0435"/>
+          <geometry><box size="0.2102 0.0512 0.0872"/></geometry>
+        </collision>
+        <collision name="gun_jaws">
+          <origin xyz="0.0325 0 0.03608"/>
+          <geometry><box size="0.0652 0.0285 0.0638"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="binding_tip_link"/>
+    <joint name="binding_gun_to_tip" type="fixed">
+      <parent link="binding_gun_link"/>
+      <child link="binding_tip_link"/>
+      <origin xyz="${binding_tip_xyz}" rpy="0 -1.5707963267948966 0"/>
+    </joint>
+    <!-- Estimated jaw landmark, 25 mm behind the tip along its local +Z axis.
+         Following the tip preserves the relative displacement on overrides. -->
+    <link name="binding_jaw_center_link"/>
+    <joint name="binding_gun_to_jaw_center" type="fixed">
+      <parent link="binding_tip_link"/>
+      <child link="binding_jaw_center_link"/>
+      <origin xyz="0 0 -0.025" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

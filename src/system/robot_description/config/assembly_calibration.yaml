@@ -1,0 +1,46 @@
+# Copy this file for a physical installation and pass its absolute path as
+# calibration_file. Each record is independent. Keep verified false until
+# every field in the record is measured and checked. null is not zero.
+# Poses give the child origin in the parent frame, metres and fixed-axis
+# roll, pitch, yaw in radians. Do not duplicate a transform published elsewhere.
+
+# CAD flange tool0 -> RealMan controller Arm_Tip. Do not assume identical axes.
+tool0_to_arm_tip:
+  verified: false
+  xyz_m: null
+  rpy_rad: null
+
+# RealMan pendant tool "Abc", expressed ONLY in Arm_Tip. Neither the gun tip
+# nor the mechanical jaw centre is used to infer this transform.
+arm_tip_to_abc:
+  xyz_m: [0.009032, -0.010492, 0.275181]
+  rpy_rad: [0, 0, 0]
+  controller_weight_kg: 3.0  # Controller setting only, never a measured mass.
+
+# Housing centre -> RealSense driver root. Driver owns all optical children.
+# Convert a hand-eye result to this parent and child before entering it.
+d435i_body_to_camera:
+  verified: false
+  xyz_m: null
+  rpy_rad: null
+
+# Per body, centre of mass in link axes. Tensor about that centre with axes
+# parallel to the link, ordered [ixx, ixy, ixz, iyy, iyz, izz] in kg m².
+# Account for the fixture and wire once only. Do not assign the total payload
+# to multiple bodies. Use a separate record for every physical link.
+inertials:
+  binding_gun_link:
+    verified: false
+    mass_kg: null
+    com_m: null
+    inertia_kg_m2: null
+  d435i_mount_link:
+    verified: false
+    mass_kg: null
+    com_m: null
+    inertia_kg_m2: null
+  d435i_body_link:
+    verified: false
+    mass_kg: null
+    com_m: null
+    inertia_kg_m2: null

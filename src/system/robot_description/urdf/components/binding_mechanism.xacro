@@ -1,0 +1,161 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="binding_mechanism" params="use_robot_collision">
+    <link name="DG1">
+      <inertial>
+        <origin xyz="0.270641093265886 -0.0609397346515651 -0.164844676914067" rpy="0 0 0"/>
+        <mass value="2.07880693552295"/>
+        <inertia ixx="0.00581667916573241" ixy="3.04956300196088E-07" ixz="-4.10744977443045E-08" iyy="0.00585687656368188" iyz="-4.08636478023533E-10" izz="0.000942492475969749"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/DG1.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="DG1_left_plate">
+          <origin xyz="0.03 -0.0362 -0.16505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0602 0.0112 0.3703"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_front_block">
+          <origin xyz="0.03 -0.0232 -0.03505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0702 0.0492 0.1103"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_front_drive">
+          <origin xyz="0.03 -0.1097 -0.03495" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0398 0.1362 0.0769"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_rear_block">
+          <origin xyz="0.03 -0.0232 -0.29505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0702 0.0492 0.1103"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_rear_drive">
+          <origin xyz="0.03 -0.1097 -0.29515" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0398 0.1362 0.0769"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_right_plate">
+          <origin xyz="0.51 -0.0362 -0.16505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0602 0.0112 0.3703"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_right_front_block">
+          <origin xyz="0.51 -0.0232 -0.03505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0702 0.0492 0.1103"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_right_front_drive">
+          <origin xyz="0.5151 -0.1055 -0.03835" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.05 0.1446 0.0837"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_right_rear_block">
+          <origin xyz="0.51 -0.0232 -0.29505" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0702 0.0492 0.1103"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_right_rear_drive">
+          <origin xyz="0.51 -0.1097 -0.29515" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0398 0.1362 0.0769"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_front_fastener">
+          <origin xyz="0.0447 -0.21245 0.0393" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0366 0.0123 0.016"/>
+          </geometry>
+        </collision>
+        <collision name="DG1_left_rear_fastener">
+          <origin xyz="0.0447 -0.21245 -0.2394" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.0366 0.0123 0.016"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <link name="qigang">
+      <inertial>
+        <origin xyz="0.132737565264858 0.239965523026838 0.159270795723622" rpy="0 0 0"/>
+        <mass value="0.925788424759354"/>
+        <inertia ixx="0.000820182798591223" ixy="-2.77406513276585E-11" ixz="-1.17910114014638E-14" iyy="0.0101272782762897" iyz="-3.46581989972695E-13" izz="0.00990426933379979"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://robot_description/meshes/qigang.STL"/>
+        </geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="qigang_left_runner">
+          <origin xyz="0.0821 0 0.1766" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6702 0.066 0.0286"/>
+          </geometry>
+        </collision>
+        <collision name="qigang_left_rear_rod">
+          <origin xyz="0 0 0.085" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0101" length="0.1702"/>
+          </geometry>
+        </collision>
+        <collision name="qigang_left_front_rod">
+          <origin xyz="0.294195 0 0.085" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0101" length="0.1702"/>
+          </geometry>
+        </collision>
+        <collision name="qigang_right_runner">
+          <origin xyz="0.0821 0.48 0.1766" rpy="0 0 0"/>
+          <geometry>
+            <box size="0.6702 0.066 0.0286"/>
+          </geometry>
+        </collision>
+        <collision name="qigang_right_rear_rod">
+          <origin xyz="0 0.48 0.085" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0101" length="0.1702"/>
+          </geometry>
+        </collision>
+        <collision name="qigang_right_front_rod">
+          <origin xyz="0.294195 0.48 0.085" rpy="0 0 0"/>
+          <geometry>
+            <cylinder radius="0.0101" length="0.1702"/>
+          </geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="J-DG1" type="prismatic">
+      <origin xyz="0.17118 -0.27 -0.0625" rpy="1.5708 0 1.5708"/>
+      <parent link="base"/>
+      <child link="DG1"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="10.0" friction="2.0"/>
+      <limit lower="-0.1" upper="0.1" effort="200.0" velocity="0.05"/>
+    </joint>
+    <joint name="J-qigang" type="prismatic">
+      <origin xyz="0.029999 -0.0277 -0.017953" rpy="1.5708 1.5708 0"/>
+      <parent link="DG1"/>
+      <child link="qigang"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="10.0" friction="2.0"/>
+      <limit lower="0" upper="0.1" effort="200.0" velocity="0.05"/>
+    </joint>
+  </xacro:macro>
+</robot>

@@ -1,6 +1,6 @@
 # Snap7 项目副本
 
-`cart_control` 的通信桥和诊断工具使用 Snap7 的 `Cli_*` 接口。项目复用系统 ROS 2 Humble，Snap7 保留在工作空间内。无需访问最初的 `~/snap7`、安装 Python 包或修改系统库目录。
+`chassis_control` 的通信桥和诊断工具使用 Snap7 的 `Cli_*` 接口。项目复用系统 ROS 2 Humble，Snap7 保留在工作空间内。无需访问最初的 `~/snap7`、安装 Python 包或修改系统库目录。
 
 本目录选取自 [Snap7 官方源码 30f37da](https://github.com/davenardella/snap7/tree/30f37da3114024a71ba93f7fd855c680b97a406f)，保留上游源码布局、版权声明、[LGPL](lgpl-3.0.txt) 和 [GPL](gpl.txt) 文本。上游版本记录见 [HISTORY.txt](HISTORY.txt)。`COLCON_IGNORE` 避免 colcon 将 SDK 识别为 ROS 包。
 
@@ -29,4 +29,4 @@ bash build_real.sh --check --s7-only
 
 构建脚本优先使用项目内成对的头文件和动态库。目录存在但文件不全时，脚本会指出缺失路径。只有整个目录缺失时才回退到系统路径。直接配置 CMake 时可成对指定 `SNAP7_INCLUDE_DIR` 和 `SNAP7_LIBRARY`。
 
-选择项目副本时，CMake 将动态库安装到 `cart_control` 安装前缀的 `lib/`，应用程序位于 `lib/cart_control/`。普通安装通过 `$ORIGIN/..` 查找动态库。使用 `--symlink-install` 时需保留源码和构建目录。迁移项目后应在新路径重新生成 ROS 工作空间。
+选择项目副本时，CMake 将动态库安装到 `chassis_control` 安装前缀的 `lib/`，应用程序位于 `lib/chassis_control/`。普通安装通过 `$ORIGIN/..` 查找动态库。使用 `--symlink-install` 时需保留源码和构建目录。迁移项目后应在新路径重新生成 ROS 工作空间。

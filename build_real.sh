@@ -3,21 +3,21 @@
 set -euo pipefail
 
 usage() {
-  echo "用法：bash build_real.sh [--s7-only | --cart-only] [--check | --install-deps]"
+  echo "用法：bash build_real.sh [--s7-only | --chassis-only] [--check | --install-deps]"
   echo "  默认仅构建真机工作区，不下载依赖、不启动节点。"
-  echo "  --cart-only      只构建 S7 通信桥和诊断工具。--s7-only 是同义选项。"
+  echo "  --chassis-only      构建消息接口、S7 通信桥和诊断工具。--s7-only 是同义选项。"
   echo "  --check          只读检查本机依赖，不编译、不联网、不调用 sudo。"
   echo "  --install-deps   先用 sudo 和 apt 安装常用依赖，再构建。Snap7 优先使用项目内的副本。"
 }
 
 task_install_deps=false
 task_check=false
-task_cart_only=false
+task_chassis_only=false
 for arg in "$@"; do
   case "$arg" in
     --install-deps) task_install_deps=true ;;
     --check) task_check=true ;;
-    --cart-only|--s7-only) task_cart_only=true ;;
+    --chassis-only|--s7-only) task_chassis_only=true ;;
     -h|--help) usage; exit 0 ;;
     *) echo "未知选项 $arg" >&2; usage >&2; exit 2 ;;
   esac
@@ -37,11 +37,11 @@ ros_packages=(ament_cmake ament_index_python rclcpp std_msgs std_srvs launch lau
               rosidl_default_generators rosidl_default_runtime)
 system_packages=(build-essential cmake python3-colcon-common-extensions
                  python3-setuptools python3-yaml)
-if ! $task_cart_only; then
-  ros_packages+=(rclpy rmw sensor_msgs geometry_msgs nav_msgs visualization_msgs
+if ! $task_chassis_only; then
+  ros_packages+=(rclpy rcl_interfaces rmw sensor_msgs geometry_msgs nav_msgs visualization_msgs
                  tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2
-                 xacro robot_state_publisher joint_state_publisher)
-  system_packages+=(libeigen3-dev libboost-dev)
+                 xacro robot_state_publisher joint_state_publisher joint_state_publisher_gui)
+  system_packages+=(libeigen3-dev)
 fi
 
 missing=0
@@ -74,10 +74,29 @@ check_snap7() {
   fi
 }
 
+check_controller_files() {
+  local path
+  # Both build profiles generate the complete robot_interfaces package.
+  for path in src/system/robot_interfaces/{msg/ChassisCommand.msg,msg/BindingState.msg,srv/Bind.srv} \
+      src/control/chassis_control/CMakeLists.txt; do
+    require_file "$path" "$path"
+  done
+  if ! $task_chassis_only; then
+    for path in src/control/arm_control/{CMakeLists.txt,config/arm.yaml,launch/arm.launch.py} \
+        src/control/binding_control/{CMakeLists.txt,config/binding.yaml,launch/binding_mock.launch.py} \
+        src/system/robot_description/{launch/display.launch.py,urdf/robot.urdf.xacro} \
+        src/system/robot_description/config/{arm_home.yaml,assembly.rviz,assembly_calibration.yaml} \
+        third_party/arm_sdk/include/{rm_interface,rm_define,rm_interface_global,rm_version}.h \
+        third_party/arm_sdk/{LICENSE,lib/linux_x86_64/libapi_cpp.so}; do
+      require_file "$path" "$path"
+    done
+  fi
+}
+
 check_environment() {
   local package tool
   local include="$task_usr/include" python="$task_usr/bin/python3"
-  if $task_cart_only; then
+  if $task_chassis_only; then
     echo "只读检查 S7 通信与诊断工具依赖"
   else
     echo "只读检查真机工作区依赖（不含完整 Gazebo 仿真环境）"
@@ -99,9 +118,9 @@ check_environment() {
     echo "[提示] Conda、虚拟环境或自定义 Python 路径可能干扰 ROS。建议用系统 Python 3.10 的干净终端。"
   fi
   check_snap7
-  if ! $task_cart_only; then
+  check_controller_files
+  if ! $task_chassis_only; then
     require_file "Eigen3（libeigen3-dev）" "$include/eigen3/Eigen/Core"
-    require_file "Boost（libboost-dev）" "$include/boost/version.hpp"
     require_file "仓库内 YDLidar-SDK 源码" third_party/YDLidar-SDK/CMakeLists.txt
   fi
   require_file "ROS 2 Humble 初始化脚本 $task_ros/setup.bash" "$task_ros/setup.bash"
@@ -123,6 +142,9 @@ fi
 # Start from a fresh terminal without sourcing another workspace.
 set +u
 source "$task_ros/setup.bash"
+if ! $task_chassis_only && [[ -d "$task_ws/third_party/camera_sdk/humble" ]]; then
+  source "$task_ws/third_party/camera_sdk/setup.bash"
+fi
 set -u
 
 if $task_install_deps; then
@@ -142,6 +164,7 @@ done
 
 # Link only. Never run the probe or contact a PLC.
 check_snap7
+check_controller_files
 (( missing == 0 )) || exit 1
 snap7_flags=(-I/usr/local/include -L/usr/local/lib)
 if [[ -d "$snap7_root" ]]; then
@@ -156,9 +179,11 @@ if ! printf '#include <snap7.h>\nint main() { return Cli_Create() == 0; }\n' |
 fi
 rm -f -- "$task_snap7_probe"
 
-if $task_cart_only; then
+if $task_chassis_only; then
   # Restrict discovery, too. Other ROS packages and the SDK may be absent.
-  task_selection=(--base-paths src/cart_control --packages-select cart_control)
+  task_selection=(--base-paths src/system/robot_interfaces src/control/chassis_control
+                  --packages-select robot_interfaces chassis_control)
+  task_controls=(-DCHASSIS_WITH_BINDING=OFF)
 else
   task_sdk_prefix="$task_ws/build/ydlidar_sdk_install"
   cmake -S third_party/YDLidar-SDK -B build/ydlidar_sdk \
@@ -169,9 +194,14 @@ else
   cmake --install build/ydlidar_sdk
   export CMAKE_PREFIX_PATH="$task_sdk_prefix${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}"
 
-  # The local gazebo package supplies the lidar filter without starting Gazebo.
-  task_selection=(--packages-select cart_control description bringup rebar_coverage
-                  rebar_navigation gazebo ydlidar_ros2_driver rf2o_laser_odometry)
+  # Install the simulation resources too. No simulator or device is started.
+  task_selection=(--base-paths src --packages-select robot_interfaces chassis_control
+                  robot_sensors robot_description robot_navigation robot_executor
+                  rebar_coverage rebar_gazebo robot_bringup ydlidar_ros2_driver rf2o_laser_odometry
+                  arm_control binding_control)
+  # Restore the control packages' defaults (ON) after a mock or chassis-only
+  # build. Cache removal does not inject unused definitions into unrelated packages.
+  task_controls=(-UCHASSIS_WITH_BINDING -UARM_BUILD_SDK)
 fi
 
 # Clear cached paths so a previous system SDK cannot override the local pair.
@@ -179,16 +209,16 @@ colcon build --symlink-install "${task_selection[@]}" \
   --parallel-workers 2 --cmake-force-configure \
   --cmake-args -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Release \
     -USNAP7_INCLUDE_DIR -USNAP7_LIBRARY \
-    -DCART_BUILD_S7=ON
+    -UCHASSIS_BUILD_S7 "${task_controls[@]}"
 
-if $task_cart_only; then
+if $task_chassis_only; then
   for entry in s7_plc_bridge plc_scanner; do
-    if [[ ! -x "install/cart_control/lib/cart_control/$entry" ]]; then
-      echo "缺少 cart_control 可执行文件 $entry" >&2
+    if [[ ! -x "install/chassis_control/lib/chassis_control/$entry" ]]; then
+      echo "缺少 chassis_control 可执行文件 $entry" >&2
       exit 1
     fi
   done
-  echo "cart_control 已构建，未启动节点。环境脚本为 $task_ws/install/setup.bash"
+  echo "chassis_control 已构建，未启动节点。环境脚本为 $task_ws/install/setup.bash"
   exit 0
 fi
 
@@ -202,18 +232,34 @@ from pathlib import Path
 import runpy
 import sys
 from ament_index_python.packages import get_package_prefix
+from robot_interfaces.msg import BindingState
+from robot_interfaces.srv import Bind
+
+for package, option in (
+    ('arm_control', 'ARM_BUILD_SDK'),
+    ('chassis_control', 'CHASSIS_BUILD_S7'),
+    ('chassis_control', 'CHASSIS_WITH_BINDING'),
+):
+    lines = (Path('build') / package / 'CMakeCache.txt').read_text().splitlines()
+    if f'{option}:BOOL=ON' not in lines:
+        raise SystemExit(f'{package} did not enable {option}')
 
 entries = {
     'tf2_ros': ('static_transform_publisher',),
     'ydlidar_ros2_driver': ('ydlidar_ros2_driver_node',),
-    'gazebo': ('lidar_self_filter.py', 'gazebo_motion_bridge.py', 'generate_rebar_grid.py'),
-    'bringup': ('arm_home.py',),
+    'robot_sensors': ('lidar_self_filter.py', 'lidar_self_filter_core.py'),
+    'rebar_gazebo': ('gazebo_motion_bridge.py', 'generate_rebar_grid.py'),
+    'robot_bringup': ('arm_home.py',),
     'rf2o_laser_odometry': ('rf2o_laser_odometry_node',),
     'slam_toolbox': ('sync_slam_toolbox_node',),
     'robot_state_publisher': ('robot_state_publisher',),
     'joint_state_publisher': ('joint_state_publisher',),
-    'cart_control': ('s7_plc_bridge', 'plc_scanner'),
-    'rebar_navigation': ('execute_real',),
+    'joint_state_publisher_gui': ('joint_state_publisher_gui',),
+    'chassis_control': ('s7_plc_bridge', 'plc_scanner'),
+    'arm_control': ('arm_driver',),
+    'binding_control': ('binding_mock',),
+    'robot_navigation': ('detour_manager',),
+    'robot_executor': ('execute_real',),
     'rviz2': ('rviz2',),
 }
 for package, programs in entries.items():
@@ -222,11 +268,26 @@ for package, programs in entries.items():
         path = directory / program
         if not path.is_file() or not os.access(path, os.X_OK):
             raise SystemExit(f'Missing or non-executable installed program: {path}')
-directory = Path(get_package_prefix('gazebo')) / 'lib' / 'gazebo'
+sdk = Path(get_package_prefix('arm_control')) / 'lib/arm_control/sdk/libapi_cpp.so'
+if not sdk.is_file():
+    raise SystemExit(f'Missing installed RealMan SDK: {sdk}')
+for package, resources in {
+    'arm_control': ('launch/arm.launch.py', 'config/arm.yaml'),
+    'binding_control': ('launch/binding_mock.launch.py', 'config/binding.yaml'),
+    'robot_bringup': ('launch/real_robot.launch.py', 'config/real_robot.yaml', 'rviz/real_robot.rviz'),
+    'robot_navigation': ('config/slam_mapping.yaml', 'config/robot_navigation.yaml'),
+    'robot_description': ('urdf/robot.urdf.xacro', 'config/arm_home.yaml', 'launch/display.launch.py',
+                          'config/assembly.rviz', 'config/assembly_calibration.yaml'),
+}.items():
+    share = Path(get_package_prefix(package)) / 'share' / package
+    for resource in resources:
+        if not (share / resource).is_file():
+            raise SystemExit(f'Missing installed resource: {share / resource}')
+directory = Path(get_package_prefix('robot_sensors')) / 'lib' / 'robot_sensors'
 sys.path.insert(0, str(directory))
 runpy.run_path(str(directory / 'lidar_self_filter.py'), run_name='_installation_check')
-from rebar_navigation.real_executor_node import RealExecutor
+from robot_executor.real_executor_node import RealExecutor
 print('Installed real-robot executables and Python imports verified; no nodes started.')
 PY
 
-echo "Build complete. In the test terminal: source '$task_ws/install/setup.bash'"
+echo "Build complete. In the test terminal: source '$task_ws/setup.bash'"

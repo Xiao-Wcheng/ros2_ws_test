@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>binding_control</name>
+  <version>0.1.0</version>
+  <description>MOD880 binding cycle for the shared S7 bridge and an in-memory simulator.</description>
+  <maintainer email="user@example.com">G-Robot</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>rclcpp</depend>
+  <depend>robot_interfaces</depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

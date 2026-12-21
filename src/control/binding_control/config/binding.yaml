@@ -1,0 +1,18 @@
+# Merge the binding subtree into the existing bridge's parameters.
+# The bridge remains the only Snap7 client. Empty inputs are deliberately invalid.
+s7_plc_bridge:
+  ros__parameters:
+    binding:
+      mode: disabled  # disabled | trigger_only | observe | hardware
+      protocol: plc_timed_reset  # Current site M62.0. PLC returns it to zero.
+      # Keep verified false until the physical equipment and interlocks are checked.
+      verified: false
+      busy: ""
+      done: ""
+      fault: ""
+      chassis_stopped: ""
+      arm_at_point: ""
+      permit: ""
+      poll_ms: 50
+      busy_timeout_sec: 1.5
+      cycle_timeout_sec: 10.0
