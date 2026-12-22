@@ -1,0 +1,10 @@
+{
+  "scope": "Offline Base and Abc pendant comparison in manufacturer joint coordinates.",
+  "pendant": {
+    "work": "Base",
+    "tool": "Abc",
+    "joint_deg": [2.507, -18.104, -80.454, 0.155, -86.393, 1.969],
+    "xyz_mm": [-589.450, -37.054, 142.042],
+    "rpy_rad": [3.141, 0.086, 3.150]
+  }
+}

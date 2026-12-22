@@ -1,0 +1,543 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- BZ-00 rigid equipment. Retain parent mass estimates until separately weighed.
+       Pulley and belt visuals represent the housing envelope, not belt dynamics. -->
+  <xacro:macro name="chassis_equipment" params="use_robot_collision">
+    <link name="bz_platform">
+      <visual name="bz_support_plate">
+        <origin xyz="-0.0075 0 -0.1192" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_support_plate.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_subframe">
+        <origin xyz="-0.0245 -0.0295 -0.1182" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_subframe.STL"/></geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <visual name="bz_bracing">
+        <origin xyz="-0.005 0 -0.12295" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_bracing.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_wheel_mounts">
+        <origin xyz="-0.01475 0 -0.18695" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_wheel_mounts.STL"/></geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <visual name="bz_wheel_steppers">
+        <origin xyz="0.084 -0.0000003131 -0.1892000586" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_wheel_steppers.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <visual name="bz_motor_pulleys">
+        <origin xyz="0.1615 0 -0.1892" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_motor_pulleys.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_slide_reducer">
+        <origin xyz="-0.16 0 -0.0642" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_slide_reducer.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <visual name="bz_slide_shaft">
+        <origin xyz="-0.2215 0 -0.0742" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_slide_shaft.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_slide_idlers">
+        <origin xyz="-0.012475 0 -0.0742" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_slide_idlers.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_slide_belts">
+        <origin xyz="-0.0155 0 -0.0742" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_slide_belts.STL"/></geometry>
+        <material name="chassis_belt"/>
+      </visual>
+      <visual name="bz_slide_stops">
+        <origin xyz="0 0 -0.0477" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_slide_stops.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_pm_mounts">
+        <origin xyz="0 0.266 -0.0472" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_pm_mounts.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_cx_mounts">
+        <origin xyz="0.2215 0 -0.2347" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_cx_mounts.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="bz_cx_guards">
+        <origin xyz="0.22135 0 -0.2502" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_cx_guards.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_support_plate_0">
+          <origin xyz="-0.0075 0 -0.1192" rpy="0 0 0"/>
+          <geometry><box size="0.5661 0.1201 0.0101"/></geometry>
+        </collision>
+        <collision name="bz_subframe_0">
+          <origin xyz="0.2215 0 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.4021 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_1">
+          <origin xyz="-0.0395 0 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.4021 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_2">
+          <origin xyz="-0.2705 0 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.4021 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_3">
+          <origin xyz="0.091 0.05 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.2211 0.0201 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_4">
+          <origin xyz="-0.155 0.05 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.1911 0.0201 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_5">
+          <origin xyz="0.091 -0.05 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.2211 0.0201 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_6">
+          <origin xyz="-0.155 -0.05 -0.1342" rpy="0 0 0"/>
+          <geometry><box size="0.1911 0.0201 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_7">
+          <origin xyz="0.2215 -0.136 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_8">
+          <origin xyz="0.2215 0.136 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_9">
+          <origin xyz="0.2215 -0.1925 -0.0112" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.1351 0.0201"/></geometry>
+        </collision>
+        <collision name="bz_subframe_10">
+          <origin xyz="-0.0395 0.136 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_11">
+          <origin xyz="-0.0395 -0.136 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_12">
+          <origin xyz="-0.2705 0.122 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_13">
+          <origin xyz="-0.2705 -0.122 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_14">
+          <origin xyz="0.2215 -0.191 -0.0727" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.1031"/></geometry>
+        </collision>
+        <collision name="bz_subframe_15">
+          <origin xyz="0.2215 -0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_16">
+          <origin xyz="0.2215 -0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_17">
+          <origin xyz="0.2215 0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_18">
+          <origin xyz="0.2215 0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_19">
+          <origin xyz="-0.0395 -0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_20">
+          <origin xyz="-0.0395 -0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_21">
+          <origin xyz="-0.2705 -0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_22">
+          <origin xyz="-0.2705 -0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_23">
+          <origin xyz="-0.0395 0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_24">
+          <origin xyz="-0.0395 0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_25">
+          <origin xyz="-0.2705 0.19 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_subframe_26">
+          <origin xyz="-0.2705 0.11 -0.1947" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0201 0.0811"/></geometry>
+        </collision>
+        <collision name="bz_bracing_0">
+          <origin xyz="-0.2712 0.065 -0.1302" rpy="0 0 0"/>
+          <geometry><box size="0.1301 0.0101 0.0181"/></geometry>
+        </collision>
+        <collision name="bz_bracing_1">
+          <origin xyz="0.2612 0.065 -0.1302" rpy="0 0 0"/>
+          <geometry><box size="0.1301 0.0101 0.0181"/></geometry>
+        </collision>
+        <collision name="bz_bracing_2">
+          <origin xyz="0.2612 -0.065 -0.1302" rpy="0 0 0"/>
+          <geometry><box size="0.1301 0.0101 0.0181"/></geometry>
+        </collision>
+        <collision name="bz_bracing_3">
+          <origin xyz="-0.2712 -0.065 -0.1302" rpy="0 0 0"/>
+          <geometry><box size="0.1301 0.0101 0.0181"/></geometry>
+        </collision>
+        <collision name="bz_bracing_4">
+          <origin xyz="0.08073997 0 -0.11045" rpy="0 0 0"/>
+          <geometry><box size="0.0351 0.2701 0.0076"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_0">
+          <origin xyz="0.276 -0.15 -0.1887" rpy="0 0 0"/>
+          <geometry><box size="0.0081 0.0951 0.0891"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_1">
+          <origin xyz="0.276 0.15 -0.1887" rpy="0 0 0"/>
+          <geometry><box size="0.0081 0.0951 0.0891"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_2">
+          <origin xyz="0.015 -0.15 -0.1887" rpy="0 0 0"/>
+          <geometry><box size="0.0081 0.0951 0.0891"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_3">
+          <origin xyz="0.2215 -0.15 -0.23945" rpy="0 0 0"/>
+          <geometry><box size="0.1191 0.1001 0.0126"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_4">
+          <origin xyz="0.22675 -0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0906 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_5">
+          <origin xyz="0.22675 0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0906 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_6">
+          <origin xyz="-0.03425 -0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0906 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_7">
+          <origin xyz="-0.2705 -0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0801 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_8">
+          <origin xyz="-0.03425 0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0906 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_mounts_9">
+          <origin xyz="-0.2705 0.15 -0.1422" rpy="0 0 0"/>
+          <geometry><box size="0.0801 0.1001 0.0281"/></geometry>
+        </collision>
+        <collision name="bz_wheel_steppers_0">
+          <origin xyz="0.2145 -0.150000315 -0.18920006" rpy="0 0 0"/>
+          <geometry><box size="0.1841 0.05710063 0.05710144"/></geometry>
+        </collision>
+        <collision name="bz_wheel_steppers_1">
+          <origin xyz="0.2145 0.149999685 -0.18920006" rpy="0 0 0"/>
+          <geometry><box size="0.1841 0.05710063 0.05710144"/></geometry>
+        </collision>
+        <collision name="bz_wheel_steppers_2">
+          <origin xyz="-0.0465 -0.150000315 -0.18920006" rpy="0 0 0"/>
+          <geometry><box size="0.1841 0.05710063 0.05710144"/></geometry>
+        </collision>
+        <collision name="bz_wheel_steppers_3">
+          <origin xyz="-0.0465 0.149999685 -0.18920006" rpy="0 0 0"/>
+          <geometry><box size="0.1841 0.05710063 0.05710144"/></geometry>
+        </collision>
+        <collision name="bz_motor_pulleys_0">
+          <origin xyz="0.292 -0.15 -0.1892" rpy="0 0 0"/>
+          <geometry><box size="0.0331 0.036 0.036"/></geometry>
+        </collision>
+        <collision name="bz_motor_pulleys_1">
+          <origin xyz="0.292 0.15 -0.1892" rpy="0 0 0"/>
+          <geometry><box size="0.0331 0.036 0.036"/></geometry>
+        </collision>
+        <collision name="bz_motor_pulleys_2">
+          <origin xyz="0.031 -0.15 -0.1892" rpy="0 0 0"/>
+          <geometry><box size="0.0331 0.036 0.036"/></geometry>
+        </collision>
+        <collision name="bz_motor_pulleys_3">
+          <origin xyz="0.031 0.15 -0.1892" rpy="0 0 0"/>
+          <geometry><box size="0.0331 0.036 0.036"/></geometry>
+        </collision>
+        <collision name="bz_slide_reducer_0">
+          <origin xyz="-0.16 0 -0.0642" rpy="0 0 0"/>
+          <geometry><box size="0.1811 0.0631 0.1001"/></geometry>
+        </collision>
+        <collision name="bz_slide_shaft_0">
+          <origin xyz="-0.2105 0 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.01406086 0.3591 0.0141"/></geometry>
+        </collision>
+        <collision name="bz_slide_shaft_1">
+          <origin xyz="-0.2105 -0.1805 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.01809182 0.0021 0.01808206"/></geometry>
+        </collision>
+        <collision name="bz_slide_shaft_2">
+          <origin xyz="-0.2105 0.1805 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.01809182 0.0021 0.01808206"/></geometry>
+        </collision>
+        <collision name="bz_slide_shaft_3">
+          <origin xyz="-0.2215 -0.122 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0581 0.0231 0.0601"/></geometry>
+        </collision>
+        <collision name="bz_slide_shaft_4">
+          <origin xyz="-0.2215 0.122 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0581 0.0231 0.0601"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_0">
+          <origin xyz="0.1795 -0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.01008448 0.0611 0.01009818"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_1">
+          <origin xyz="0.18375 -0.191 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0356 0.0111 0.0501"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_2">
+          <origin xyz="0.18375 -0.136 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0356 0.0111 0.0501"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_3">
+          <origin xyz="0.1795 0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.01008448 0.0611 0.01009818"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_4">
+          <origin xyz="0.18375 0.191 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0356 0.0111 0.0501"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_5">
+          <origin xyz="0.18375 0.136 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.0356 0.0111 0.0501"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_6">
+          <origin xyz="-0.2105 -0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.032 0.0321 0.032"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_7">
+          <origin xyz="0.1795 -0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.03199816 0.0321 0.03199816"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_8">
+          <origin xyz="-0.2105 0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.032 0.0321 0.032"/></geometry>
+        </collision>
+        <collision name="bz_slide_idlers_9">
+          <origin xyz="0.1795 0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.03199816 0.0321 0.03199816"/></geometry>
+        </collision>
+        <collision name="bz_slide_belts_0">
+          <origin xyz="-0.0155 -0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.41752 0.0251 0.02752"/></geometry>
+        </collision>
+        <collision name="bz_slide_belts_1">
+          <origin xyz="-0.0155 0.1635 -0.0742" rpy="0 0 0"/>
+          <geometry><box size="0.41752 0.0251 0.02752"/></geometry>
+        </collision>
+        <collision name="bz_slide_stops_0">
+          <origin xyz="-0.3125 0.2625 -0.0477" rpy="0 0 0"/>
+          <geometry><box size="0.0251 0.0051 0.0531"/></geometry>
+        </collision>
+        <collision name="bz_slide_stops_1">
+          <origin xyz="0.3125 0.2625 -0.0477" rpy="0 0 0"/>
+          <geometry><box size="0.0251 0.0051 0.0531"/></geometry>
+        </collision>
+        <collision name="bz_slide_stops_2">
+          <origin xyz="0.3125 -0.2625 -0.0477" rpy="0 0 0"/>
+          <geometry><box size="0.0251 0.0051 0.0531"/></geometry>
+        </collision>
+        <collision name="bz_slide_stops_3">
+          <origin xyz="-0.3125 -0.2625 -0.0477" rpy="0 0 0"/>
+          <geometry><box size="0.0251 0.0051 0.0531"/></geometry>
+        </collision>
+        <collision name="bz_pm_mounts_0">
+          <origin xyz="0.125 0.266 -0.0472" rpy="0 0 0"/>
+          <geometry><box size="0.0301 0.0121 0.0121"/></geometry>
+        </collision>
+        <collision name="bz_pm_mounts_1">
+          <origin xyz="0 0.266 -0.0472" rpy="0 0 0"/>
+          <geometry><box size="0.0301 0.0121 0.0121"/></geometry>
+        </collision>
+        <collision name="bz_pm_mounts_2">
+          <origin xyz="-0.125 0.266 -0.0472" rpy="0 0 0"/>
+          <geometry><box size="0.0301 0.0121 0.0121"/></geometry>
+        </collision>
+        <collision name="bz_cx_mounts_0">
+          <origin xyz="0.2215 0.0755 -0.2302" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0511 0.0101"/></geometry>
+        </collision>
+        <collision name="bz_cx_mounts_1">
+          <origin xyz="0.2215 -0.0755 -0.2302" rpy="0 0 0"/>
+          <geometry><box size="0.0401 0.0511 0.0101"/></geometry>
+        </collision>
+        <collision name="bz_cx_mounts_2">
+          <origin xyz="0.23285 0.05 -0.2402" rpy="0 0 0"/>
+          <geometry><box size="0.0051 0.0701 0.0081"/></geometry>
+        </collision>
+        <collision name="bz_cx_guards_0">
+          <origin xyz="0.22135 0.05 -0.2502" rpy="0 0 0"/>
+          <geometry><box size="0.0201 0.0701 0.0501"/></geometry>
+        </collision>
+        <collision name="bz_cx_guards_1">
+          <origin xyz="0.22135 -0.0675 -0.2502" rpy="0 0 0"/>
+          <geometry><box size="0.0201 0.0351 0.0501"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_platform" type="fixed">
+      <parent link="base"/>
+      <child link="bz_platform"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+    <!-- Mechanical sensor frames only. No PLC addresses or optical rays inferred. -->
+    <link name="bz_pm_t45_positive_x_link">
+      <visual name="bz_pm_t45_positive_x">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 -3.14159265359"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_positive_x.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_pm_t45_positive_x_0">
+          <origin xyz="0 -0.0208 0.00315" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0138 0.0289"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_positive_x_1">
+          <origin xyz="0 -0.00395 0.008" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0041 0.012"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_positive_x_2">
+          <origin xyz="0 -0.0066 -0.00185" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0038 0.0173"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_pm_t45_positive_x_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_pm_t45_positive_x_link"/>
+      <origin xyz="0.1244 0.282 -0.0602" rpy="-1.570796326795 0 -3.14159265359"/>
+    </joint>
+    <link name="bz_pm_t45_center_link">
+      <visual name="bz_pm_t45_center">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 -3.14159265359"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_center.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_pm_t45_center_0">
+          <origin xyz="0 -0.0208 0.00315" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0138 0.0289"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_center_1">
+          <origin xyz="0 -0.00395 0.008" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0041 0.012"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_center_2">
+          <origin xyz="0 -0.0066 -0.00185" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0038 0.0173"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_pm_t45_center_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_pm_t45_center_link"/>
+      <origin xyz="-0.0006 0.282 -0.0602" rpy="-1.570796326795 0 -3.14159265359"/>
+    </joint>
+    <link name="bz_pm_t45_negative_x_link">
+      <visual name="bz_pm_t45_negative_x">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 -3.14159265359"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_negative_x.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_pm_t45_negative_x_0">
+          <origin xyz="0 -0.0208 0.00315" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0138 0.0289"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_negative_x_1">
+          <origin xyz="0 -0.00395 0.008" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0041 0.012"/></geometry>
+        </collision>
+        <collision name="bz_pm_t45_negative_x_2">
+          <origin xyz="0 -0.0066 -0.00185" rpy="-1.570796326795 0 -3.14159265359"/>
+          <geometry><box size="0.0261 0.0038 0.0173"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_pm_t45_negative_x_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_pm_t45_negative_x_link"/>
+      <origin xyz="-0.1256 0.282 -0.0602" rpy="-1.570796326795 0 -3.14159265359"/>
+    </joint>
+    <link name="bz_cx441_negative_y_link">
+      <visual name="bz_cx441_negative_y">
+        <origin xyz="0 0 0" rpy="0 1.570796326795 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_cx441_negative_y.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_cx441_negative_y_0">
+          <origin xyz="0.02725349475 -0.03175349475 0" rpy="0 1.570796326795 0"/>
+          <geometry><box size="0.0113 0.0676069895 0.0546069895"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_cx441_negative_y_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_cx441_negative_y_link"/>
+      <origin xyz="0.2215 -0.052 -0.2752" rpy="0 -1.570796326795 0"/>
+    </joint>
+    <link name="bz_cx441_inner_positive_y_link">
+      <visual name="bz_cx441_inner_positive_y">
+        <origin xyz="0 0 0" rpy="3.14159265359 -1.570796326795 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_cx441_inner_positive_y.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_cx441_inner_positive_y_0">
+          <origin xyz="0.02725349475 -0.03175349475 0" rpy="3.14159265359 -1.570796326795 0"/>
+          <geometry><box size="0.0113 0.0676069895 0.0546069895"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_cx441_inner_positive_y_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_cx441_inner_positive_y_link"/>
+      <origin xyz="0.2215 0.017 -0.2752" rpy="3.14159265359 -1.570796326795 0"/>
+    </joint>
+    <link name="bz_cx441_outer_positive_y_link">
+      <visual name="bz_cx441_outer_positive_y">
+        <origin xyz="0 0 0" rpy="3.14159265359 -1.570796326795 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_cx441_outer_positive_y.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="bz_cx441_outer_positive_y_0">
+          <origin xyz="0.02725349475 -0.03175349475 0" rpy="3.14159265359 -1.570796326795 0"/>
+          <geometry><box size="0.0113 0.0676069895 0.0546069895"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="base_to_bz_cx441_outer_positive_y_link" type="fixed">
+      <parent link="base"/>
+      <child link="bz_cx441_outer_positive_y_link"/>
+      <origin xyz="0.2215 0.052 -0.2752" rpy="3.14159265359 -1.570796326795 0"/>
+    </joint>
+  </xacro:macro>
+</robot>

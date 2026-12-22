@@ -1,4 +1,4 @@
-"""Verify the graphite-white visuals against the original six CAD meshes."""
+"""Verify the graphite-white visuals against the six original RealMan meshes."""
 
 import math
 from pathlib import Path
@@ -8,6 +8,7 @@ import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[1]
+MESHES = ROOT / 'meshes/rml63'
 ARM = ET.parse(ROOT / 'urdf/components/arm.xacro').getroot()[0]
 MATERIALS = ET.parse(ROOT / 'urdf/common/materials.xacro')
 PALETTE = {
@@ -55,43 +56,38 @@ class ArmFinish(unittest.TestCase):
             rgba = tuple(round(255 * float(v)) for v in color.get('rgba').split())
             self.assertEqual(rgba, (*bytes.fromhex(hex_rgb), 255))
         for i in range(1, 7):
-            visuals = ARM.findall(f"link[@name='RB{i}']/visual")
+            visuals = ARM.findall(f"link[@name='link{i}']/visual")
             expected = {'arm_trim', 'arm_seal'}
             expected.add('arm_flange' if i == 6 else 'arm_housing')
             if i in (2, 4, 5):
                 expected.add('arm_shell')
             self.assertSetEqual({v.find('material').get('name') for v in visuals}, expected, i)
 
-    def test_split_preserves_cad_surface_and_visual_origins(self):
+    def test_split_preserves_official_surfaces_in_their_link_frames(self):
         for i in range(1, 7):
-            visuals = ARM.findall(f"link[@name='RB{i}']/visual")
-            original = list(triangles(ROOT / 'meshes' / f'RB{i}.STL'))
+            visuals = ARM.findall(f"link[@name='link{i}']/visual")
+            original = list(triangles(MESHES / f'link{i}.STL'))
             parts = [t for v in visuals for t in triangles(mesh_path(v))]
             self.assertGreater(len(visuals), 1, i)
-            self.assertTrue(all(v.find('origin').attrib == visuals[0].find('origin').attrib
-                                for v in visuals), i)
+            for visual in visuals:
+                finish = visual.find('material').get('name').removeprefix('arm_')
+                self.assertEqual(mesh_path(visual), MESHES / f'link{i}_{finish}.STL')
+                origin = visual.find('origin')
+                for attr in ('xyz', 'rpy'):
+                    self.assertEqual(tuple(map(float, origin.get(attr).split())), (0, 0, 0), i)
             self.assertTrue(vertices(original).issubset(vertices(parts)), i)
             self.assertTrue(math.isclose(math.fsum(map(area, original)),
                                          math.fsum(map(area, parts)), rel_tol=1e-6), i)
 
     def test_orange_flange_band_uses_link_coordinates(self):
-        flange = ARM.find("link[@name='RB6']")
+        flange = ARM.find("link[@name='link6']")
         band = [v for v in flange.findall('visual')
                 if v.find('material').get('name') == 'arm_trim']
         self.assertEqual(len(band), 1)
-        origin = band[0].find('origin')
-        roll, pitch, _ = map(float, origin.get('rpy').split())
-        tz = float(origin.get('xyz').split()[2])
-        # The preview encodes positions as float32 twice, in metres and mm.
-        # Resolve faces lying on the flange seam with that same precision.
-        def float32(value):
-            return struct.unpack('<f', struct.pack('<f', value))[0]
-
+        # The MDH link frame coincides with the source mesh. Evaluate the
+        # cut in float32 mm, at the same precision as the finish generator.
         def local_z(vertex):
-            x, y, z = vertex
-            metres = tz - math.sin(pitch) * x + math.cos(pitch) * (
-                math.sin(roll) * y + math.cos(roll) * z)
-            return float32(1000 * float32(metres))
+            return struct.unpack('<f', struct.pack('<f', 1000 * vertex[2]))[0]
 
         z_mm = list(map(local_z, vertices(triangles(mesh_path(band[0])))))
         self.assertAlmostEqual(min(z_mm), -24, delta=0.001)
@@ -103,6 +99,14 @@ class ArmFinish(unittest.TestCase):
                     self.assertEqual(visual.find('material').get('name'), 'arm_trim')
                 if -21.5 <= centre <= -2:
                     self.assertEqual(visual.find('material').get('name'), 'arm_flange')
+
+    def test_long_white_link_has_no_axial_stripe(self):
+        # Official III-B link2.STL uses MDH X along the shaft. A radial finish
+        # rule applied across the entire length would turn half the shaft orange.
+        for vis in ARM.findall("link[@name='link2']/visual"):
+            if vis.find('material').get('name') != 'arm_shell':
+                for face in triangles(mesh_path(vis)):
+                    assert all(not 0.055 < p[0] < 0.325 for p in face)
 
 
 if __name__ == '__main__':

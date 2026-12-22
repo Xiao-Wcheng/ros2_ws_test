@@ -14,4 +14,8 @@
   <material name="arm_trim"><color rgba="1.000000000 0.650980392 0.235294118 1"/></material>
   <material name="arm_flange"><color rgba="0.768627451 0.796078431 0.831372549 1"/></material>
   <material name="arm_seal"><color rgba="0.137254902 0.200000000 0.282352941 1"/></material>
+  <material name="chassis_alloy"><color rgba="0.69 0.75 0.81 1"/></material>
+  <material name="chassis_drive"><color rgba="0.25 0.32 0.40 1"/></material>
+  <material name="chassis_belt"><color rgba="0.10 0.14 0.19 1"/></material>
+  <material name="chassis_sensor"><color rgba="0.98 0.58 0.15 1"/></material>
 </robot>

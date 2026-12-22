@@ -29,6 +29,8 @@
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>rclpy</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>builtin_interfaces</exec_depend>
   <exec_depend>trajectory_msgs</exec_depend>
   <exec_depend>controller_manager</exec_depend>
@@ -36,6 +38,7 @@
   <exec_depend>joint_trajectory_controller</exec_depend>
 
   <test_depend>python3-pytest</test_depend>
+  <test_depend>ament_cmake_pytest</test_depend>
   <test_depend>ament_lint_auto</test_depend>
   <test_depend>ament_lint_common</test_depend>
 

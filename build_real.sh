@@ -38,7 +38,7 @@ ros_packages=(ament_cmake ament_index_python rclcpp std_msgs std_srvs launch lau
 system_packages=(build-essential cmake python3-colcon-common-extensions
                  python3-setuptools python3-yaml)
 if ! $task_chassis_only; then
-  ros_packages+=(rclpy rcl_interfaces rmw sensor_msgs geometry_msgs nav_msgs visualization_msgs
+  ros_packages+=(rclpy rcl_interfaces rmw sensor_msgs geometry_msgs nav_msgs builtin_interfaces trajectory_msgs
                  tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2
                  xacro robot_state_publisher joint_state_publisher joint_state_publisher_gui)
   system_packages+=(libeigen3-dev)
@@ -85,7 +85,10 @@ check_controller_files() {
     for path in src/control/arm_control/{CMakeLists.txt,config/arm.yaml,launch/arm.launch.py} \
         src/control/binding_control/{CMakeLists.txt,config/binding.yaml,launch/binding_mock.launch.py} \
         src/system/robot_description/{launch/display.launch.py,urdf/robot.urdf.xacro} \
-        src/system/robot_description/config/{arm_home.yaml,assembly.rviz,assembly_calibration.yaml} \
+        src/system/robot_description/config/{arm_home.yaml,arm_controllers.yaml,assembly.rviz,assembly_calibration.yaml} \
+        src/system/robot_bringup/scripts/{arm_home,arm_home_core,arm_feedback,arm_feedback_core}.py \
+        src/system/robot_bringup/launch/{real_robot,arm_feedback,arm_control}.launch.py \
+        src/system/robot_bringup/config/real_robot.yaml \
         third_party/arm_sdk/include/{rm_interface,rm_define,rm_interface_global,rm_version}.h \
         third_party/arm_sdk/{LICENSE,lib/linux_x86_64/libapi_cpp.so}; do
       require_file "$path" "$path"
@@ -142,9 +145,7 @@ fi
 # Start from a fresh terminal without sourcing another workspace.
 set +u
 source "$task_ros/setup.bash"
-if ! $task_chassis_only && [[ -d "$task_ws/third_party/camera_sdk/humble" ]]; then
-  source "$task_ws/third_party/camera_sdk/setup.bash"
-fi
+# The camera overlay is runtime-only. setup.bash loads it for ROS clients.
 set -u
 
 if $task_install_deps; then
@@ -226,12 +227,14 @@ fi
 set +u
 source "$task_ws/install/setup.bash"
 set -u
-python3 - <<'PY'
+python3 -B - <<'PY'
 import os
 from pathlib import Path
 import runpy
 import sys
-from ament_index_python.packages import get_package_prefix
+from xml.etree import ElementTree as ET
+import yaml
+from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from robot_interfaces.msg import BindingState
 from robot_interfaces.srv import Bind
 
@@ -249,7 +252,7 @@ entries = {
     'ydlidar_ros2_driver': ('ydlidar_ros2_driver_node',),
     'robot_sensors': ('lidar_self_filter.py', 'lidar_self_filter_core.py'),
     'rebar_gazebo': ('gazebo_motion_bridge.py', 'generate_rebar_grid.py'),
-    'robot_bringup': ('arm_home.py',),
+    'robot_bringup': ('arm_home.py', 'arm_feedback.py'),
     'rf2o_laser_odometry': ('rf2o_laser_odometry_node',),
     'slam_toolbox': ('sync_slam_toolbox_node',),
     'robot_state_publisher': ('robot_state_publisher',),
@@ -274,20 +277,40 @@ if not sdk.is_file():
 for package, resources in {
     'arm_control': ('launch/arm.launch.py', 'config/arm.yaml'),
     'binding_control': ('launch/binding_mock.launch.py', 'config/binding.yaml'),
-    'robot_bringup': ('launch/real_robot.launch.py', 'config/real_robot.yaml', 'rviz/real_robot.rviz'),
+    'robot_bringup': ('launch/real_robot.launch.py', 'launch/arm_feedback.launch.py',
+                      'launch/arm_control.launch.py', 'config/real_robot.yaml', 'rviz/real_robot.rviz'),
     'robot_navigation': ('config/slam_mapping.yaml', 'config/robot_navigation.yaml'),
     'robot_description': ('urdf/robot.urdf.xacro', 'config/arm_home.yaml', 'launch/display.launch.py',
-                          'config/assembly.rviz', 'config/assembly_calibration.yaml'),
+                          'config/arm_controllers.yaml', 'config/assembly.rviz', 'config/assembly_calibration.yaml'),
 }.items():
     share = Path(get_package_prefix(package)) / 'share' / package
     for resource in resources:
         if not (share / resource).is_file():
             raise SystemExit(f'Missing installed resource: {share / resource}')
-directory = Path(get_package_prefix('robot_sensors')) / 'lib' / 'robot_sensors'
-sys.path.insert(0, str(directory))
-runpy.run_path(str(directory / 'lidar_self_filter.py'), run_name='_installation_check')
+for package, scripts in {
+    'robot_sensors': ('lidar_self_filter.py',),
+    'robot_bringup': ('arm_home.py', 'arm_feedback.py'),
+}.items():
+    directory = Path(get_package_prefix(package)) / 'lib' / package
+    sys.path.insert(0, str(directory))
+    for script in scripts:
+        runpy.run_path(str(directory / script), run_name='_installation_check')
+    sys.path.pop(0)
+
+# Expand both display branches from the install tree without constructing nodes.
+bringup = Path(get_package_share_directory('robot_bringup'))
+model = Path(get_package_share_directory('robot_description'))
+mount = yaml.safe_load((bringup / 'config/real_robot.yaml').read_text())['real_executor']['ros__parameters']
+launch = runpy.run_path(str(bringup / 'launch/real_robot.launch.py'))
+for mode in ('home', 'hardware'):
+    xml, _ = launch['display_description'](mount, arm_display=mode)
+    for mesh in ET.fromstring(xml).iter('mesh'):
+        uri = mesh.attrib['filename']
+        prefix = 'package://robot_description/'
+        if not uri.startswith(prefix) or not (model / uri[len(prefix):]).is_file():
+            raise SystemExit(f'Missing installed {mode} mesh: {uri}')
 from robot_executor.real_executor_node import RealExecutor
-print('Installed real-robot executables and Python imports verified; no nodes started.')
+print('Verified installed programs, imports and both display models. No nodes started.')
 PY
 
 echo "Build complete. In the test terminal: source '$task_ws/setup.bash'"

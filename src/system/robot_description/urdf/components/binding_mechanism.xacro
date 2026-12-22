@@ -1,5 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Chassis supports. The legacy names DG1 and qigang are joint-state interfaces.
+       Both carriages share J-DG1. All four electric rods and both feet share
+       J-qigang. The split visuals carry no additional mass or command interfaces.
+       Left/right follow BZ-00 left (-Y) and right (+Y). Front is chassis +X. -->
   <xacro:macro name="binding_mechanism" params="use_robot_collision">
     <link name="DG1">
       <inertial>
@@ -7,12 +11,35 @@
         <mass value="2.07880693552295"/>
         <inertia ixx="0.00581667916573241" ixy="3.04956300196088E-07" ixz="-4.10744977443045E-08" iyy="0.00585687656368188" iyz="-4.08636478023533E-10" izz="0.000942492475969749"/>
       </inertial>
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="package://robot_description/meshes/DG1.STL"/>
-        </geometry>
+      <visual name="carriage_left">
+        <origin xyz="0.02999999966 -0.03619999904 -0.16504999995" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/carriage_left.STL"/></geometry>
         <material name="cad_light_blue"/>
+      </visual>
+      <visual name="carriage_right">
+        <origin xyz="0.51000000536 -0.03619999904 -0.16504999995" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/carriage_right.STL"/></geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <visual name="belt_plate_left">
+        <origin xyz="0.05375060627 -0.01820060627 -0.16505074453" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/belt_plate_left.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="belt_plate_right">
+        <origin xyz="0.48625060626 -0.01820060626 -0.16504915587" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/belt_plate_right.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="belt_seat_left">
+        <origin xyz="0.09400060259 -0.01841060994 -0.16505059592" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/belt_seat_left.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="belt_seat_right">
+        <origin xyz="0.44600060994 -0.01841060993 -0.1650492721" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/belt_seat_right.STL"/></geometry>
+        <material name="chassis_alloy"/>
       </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="DG1_left_plate">
@@ -27,22 +54,10 @@
             <box size="0.0702 0.0492 0.1103"/>
           </geometry>
         </collision>
-        <collision name="DG1_left_front_drive">
-          <origin xyz="0.03 -0.1097 -0.03495" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.0398 0.1362 0.0769"/>
-          </geometry>
-        </collision>
         <collision name="DG1_left_rear_block">
           <origin xyz="0.03 -0.0232 -0.29505" rpy="0 0 0"/>
           <geometry>
             <box size="0.0702 0.0492 0.1103"/>
-          </geometry>
-        </collision>
-        <collision name="DG1_left_rear_drive">
-          <origin xyz="0.03 -0.1097 -0.29515" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.0398 0.1362 0.0769"/>
           </geometry>
         </collision>
         <collision name="DG1_right_plate">
@@ -57,35 +72,27 @@
             <box size="0.0702 0.0492 0.1103"/>
           </geometry>
         </collision>
-        <collision name="DG1_right_front_drive">
-          <origin xyz="0.5151 -0.1055 -0.03835" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.05 0.1446 0.0837"/>
-          </geometry>
-        </collision>
         <collision name="DG1_right_rear_block">
           <origin xyz="0.51 -0.0232 -0.29505" rpy="0 0 0"/>
           <geometry>
             <box size="0.0702 0.0492 0.1103"/>
           </geometry>
         </collision>
-        <collision name="DG1_right_rear_drive">
-          <origin xyz="0.51 -0.1097 -0.29515" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.0398 0.1362 0.0769"/>
-          </geometry>
+        <collision name="belt_plate_left">
+          <origin xyz="0.053750606265 -0.018200606265 -0.165050744535" rpy="0 0 0"/>
+          <geometry><box size="0.01260020203 0.02510020203 0.05510013775"/></geometry>
         </collision>
-        <collision name="DG1_left_front_fastener">
-          <origin xyz="0.0447 -0.21245 0.0393" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.0366 0.0123 0.016"/>
-          </geometry>
+        <collision name="belt_plate_right">
+          <origin xyz="0.486250606265 -0.01820060626 -0.16504915587" rpy="0 0 0"/>
+          <geometry><box size="0.01260020203 0.02510020202 0.05510013774"/></geometry>
         </collision>
-        <collision name="DG1_left_rear_fastener">
-          <origin xyz="0.0447 -0.21245 -0.2394" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.0366 0.0123 0.016"/>
-          </geometry>
+        <collision name="belt_seat_left">
+          <origin xyz="0.094000602595 -0.018410609935 -0.165050595915" rpy="0 0 0"/>
+          <geometry><box size="0.06810015795 0.02010015795 0.04510030855"/></geometry>
+        </collision>
+        <collision name="belt_seat_right">
+          <origin xyz="0.446000609935 -0.018410609935 -0.1650492721" rpy="0 0 0"/>
+          <geometry><box size="0.06810015795 0.02010015795 0.04510024536"/></geometry>
         </collision>
       </xacro:if>
     </link>
@@ -95,12 +102,35 @@
         <mass value="0.925788424759354"/>
         <inertia ixx="0.000820182798591223" ixy="-2.77406513276585E-11" ixz="-1.17910114014638E-14" iyy="0.0101272782762897" iyz="-3.46581989972695E-13" izz="0.00990426933379979"/>
       </inertial>
-      <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry>
-          <mesh filename="package://robot_description/meshes/qigang.STL"/>
-        </geometry>
+      <visual name="foot_left">
+        <origin xyz="0.14709499851 0 0.18299999833" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/foot_left.STL"/></geometry>
         <material name="cad_light_blue"/>
+      </visual>
+      <visual name="foot_right">
+        <origin xyz="0.14709499851 0.47999998927 0.18299999833" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/foot_right.STL"/></geometry>
+        <material name="cad_light_blue"/>
+      </visual>
+      <visual name="extension_left_front">
+        <origin xyz="-0.147905007 0 0.18624999374" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/extension_left_front.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="extension_left_rear">
+        <origin xyz="0.31209500134 0 0.18624999374" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/extension_left_rear.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="extension_right_front">
+        <origin xyz="-0.147905007 0.48000001907 0.18624999374" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/extension_right_front.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <visual name="extension_right_rear">
+        <origin xyz="0.31209500134 0.48000001907 0.18624999374" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/extension_right_rear.STL"/></geometry>
+        <material name="chassis_alloy"/>
       </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="qigang_left_runner">
@@ -109,53 +139,239 @@
             <box size="0.6702 0.066 0.0286"/>
           </geometry>
         </collision>
-        <collision name="qigang_left_rear_rod">
-          <origin xyz="0 0 0.085" rpy="0 0 0"/>
-          <geometry>
-            <cylinder radius="0.0101" length="0.1702"/>
-          </geometry>
-        </collision>
-        <collision name="qigang_left_front_rod">
-          <origin xyz="0.294195 0 0.085" rpy="0 0 0"/>
-          <geometry>
-            <cylinder radius="0.0101" length="0.1702"/>
-          </geometry>
-        </collision>
         <collision name="qigang_right_runner">
           <origin xyz="0.0821 0.48 0.1766" rpy="0 0 0"/>
           <geometry>
             <box size="0.6702 0.066 0.0286"/>
           </geometry>
         </collision>
-        <collision name="qigang_right_rear_rod">
-          <origin xyz="0 0.48 0.085" rpy="0 0 0"/>
-          <geometry>
-            <cylinder radius="0.0101" length="0.1702"/>
-          </geometry>
+      </xacro:if>
+    </link>
+    <!-- Housing outlet and rod end frames have +Z along the extension direction. -->
+    <link name="actuator_left_front_body">
+      <visual name="actuator_left_front_body">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 1.570796326795"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_left_front_body.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_left_front_body_mount">
+          <origin xyz="0.01709673 0.00000062 -0.130999995" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.0701 0.01009999"/></geometry>
         </collision>
-        <collision name="qigang_right_front_rod">
-          <origin xyz="0.294195 0.48 0.085" rpy="0 0 0"/>
-          <geometry>
-            <cylinder radius="0.0101" length="0.1702"/>
-          </geometry>
+        <collision name="actuator_left_front_body_housing">
+          <origin xyz="0.01709673 0.00000062 -0.065750005" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.0701 0.13160001"/></geometry>
         </collision>
       </xacro:if>
     </link>
-    <joint name="J-DG1" type="prismatic">
-      <origin xyz="0.17118 -0.27 -0.0625" rpy="1.5708 0 1.5708"/>
+    <joint name="DG1_to_actuator_left_front_body" type="fixed">
+      <parent link="DG1"/>
+      <child link="actuator_left_front_body"/>
+      <origin xyz="0.02999937851 -0.1777 -0.0179532657" rpy="1.5707963267948966 1.5707963267948966 0"/>
+    </joint>
+    <link name="actuator_left_front_rod">
+      <visual name="actuator_left_front_rod">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_left_front_rod.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_left_front_rod">
+          <origin xyz="0 0 -0.085" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0101" length="0.1702"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="qigang_to_actuator_left_front_rod" type="fixed">
+      <parent link="qigang"/>
+      <child link="actuator_left_front_rod"/>
+      <origin xyz="0 0 0.17" rpy="0 0 0"/>
+    </joint>
+    <link name="actuator_left_rear_body">
+      <visual name="actuator_left_rear_body">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 1.570796326795"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_left_rear_body.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_left_rear_body_mount">
+          <origin xyz="-0.01709673 -0.00000062 -0.130999995" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.0701 0.01009999"/></geometry>
+        </collision>
+        <collision name="actuator_left_rear_body_housing">
+          <origin xyz="-0.01709673 -0.00000062 -0.065750005" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.0701 0.13160001"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="DG1_to_actuator_left_rear_body" type="fixed">
+      <parent link="DG1"/>
+      <child link="actuator_left_rear_body"/>
+      <origin xyz="0.03000062156 -0.1777 -0.31214673381" rpy="1.5707963267948966 1.5707963267948966 0"/>
+    </joint>
+    <link name="actuator_left_rear_rod">
+      <visual name="actuator_left_rear_rod">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_left_rear_rod.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_left_rear_rod">
+          <origin xyz="0 0 -0.085" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0101" length="0.1702"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="qigang_to_actuator_left_rear_rod" type="fixed">
+      <parent link="qigang"/>
+      <child link="actuator_left_rear_rod"/>
+      <origin xyz="0.2941934696 0.00000124081 0.17" rpy="0 0 0"/>
+    </joint>
+    <link name="actuator_right_front_body">
+      <visual name="actuator_right_front_body">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 1.570796326795"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_right_front_body.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_right_front_body_mount">
+          <origin xyz="0.01709673 0.000000625 -0.1352" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.07010003 0.0185"/></geometry>
+        </collision>
+        <collision name="actuator_right_front_body_housing">
+          <origin xyz="0.01709673 0.000000625 -0.065750005" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.07010003 0.13160001"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="DG1_to_actuator_right_front_body" type="fixed">
+      <parent link="DG1"/>
+      <child link="actuator_right_front_body"/>
+      <origin xyz="0.50999938033 -0.1777 -0.0179532657" rpy="1.5707963267948966 1.5707963267948966 0"/>
+    </joint>
+    <link name="actuator_right_front_rod">
+      <visual name="actuator_right_front_rod">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_right_front_rod.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_right_front_rod">
+          <origin xyz="0 0 -0.085" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0101" length="0.1702"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="qigang_to_actuator_right_front_rod" type="fixed">
+      <parent link="qigang"/>
+      <child link="actuator_right_front_rod"/>
+      <origin xyz="-0.00000000148 0.47999999983 0.17" rpy="0 0 0"/>
+    </joint>
+    <link name="actuator_right_rear_body">
+      <visual name="actuator_right_rear_body">
+        <origin xyz="0 0 0" rpy="-1.570796326795 0 1.570796326795"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_right_rear_body.STL"/></geometry>
+        <material name="chassis_drive"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_right_rear_body_mount">
+          <origin xyz="-0.01709673 -0.00000061 -0.130999995" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.07010002 0.01009999"/></geometry>
+        </collision>
+        <collision name="actuator_right_rear_body_housing">
+          <origin xyz="-0.01709673 -0.00000061 -0.065750005" rpy="0 0 0"/>
+          <geometry><box size="0.1101 0.07010002 0.13160001"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="DG1_to_actuator_right_rear_body" type="fixed">
+      <parent link="DG1"/>
+      <child link="actuator_right_rear_body"/>
+      <origin xyz="0.51000061764 -0.1777 -0.31214673381" rpy="1.5707963267948966 1.5707963267948966 0"/>
+    </joint>
+    <link name="actuator_right_rear_rod">
+      <visual name="actuator_right_rear_rod">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/actuator_right_rear_rod.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="actuator_right_rear_rod">
+          <origin xyz="0 0 -0.085" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0101" length="0.1702"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="qigang_to_actuator_right_rear_rod" type="fixed">
+      <parent link="qigang"/>
+      <child link="actuator_right_rear_rod"/>
+      <origin xyz="0.29419346961 0.48000123958 0.17" rpy="0 0 0"/>
+    </joint>
+    <link name="travel_flag_right">
+      <visual name="travel_flag_right">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/travel_flag_right.STL"/></geometry>
+        <material name="chassis_sensor"/>
+      </visual>
+      <xacro:if value="${use_robot_collision}">
+        <collision name="travel_flag_right_blade">
+          <origin xyz="0.004400000093 0.01425001258 -0.000000082189" rpy="0 0 0"/>
+          <geometry><box size="0.001300044295 0.020100035875 0.012100070419"/></geometry>
+        </collision>
+        <collision name="travel_flag_right_mount">
+          <origin xyz="0 -0.009999996051 0" rpy="0 0 0"/>
+          <geometry><box size="0.010100110604 0.028600068933 0.030100036582"/></geometry>
+        </collision>
+      </xacro:if>
+    </link>
+    <joint name="DG1_to_travel_flag_right" type="fixed">
+      <parent link="DG1"/>
+      <child link="travel_flag_right"/>
+      <origin xyz="0.54500060259 -0.01651795308 -0.16404844326" rpy="0 0 0"/>
+    </joint>
+    <!-- Keep the two state-only joints for normal simulation. For CAD inspection
+         bake a snapshot into fixed transforms, never widen the live joint limits. -->
+    <xacro:property name="mode" value="$(arg chassis_pose)"/>
+    <xacro:property name="slide_mm" value="$(arg chassis_slide_mm)"/>
+    <xacro:property name="lift_mm" value="$(arg chassis_lift_mm)"/>
+    <xacro:property name="slide_max_mm" value="100.0"/>
+    <xacro:property name="lift_max_mm" value="100.0"/>
+    <xacro:unless value="${mode in ['joints', 'snapshot', 'step']}">
+      ${xacro.fatal('Invalid chassis_pose. Choose joints, snapshot or step.')}
+    </xacro:unless>
+    <xacro:if value="${mode != 'joints'}">
+      <xacro:if value="$(arg use_arm_control)">
+        ${xacro.fatal('Static chassis poses are incompatible with ros2_control.')}
+      </xacro:if>
+    </xacro:if>
+    <xacro:unless value="${-slide_max_mm &lt;= float(slide_mm) &lt;= slide_max_mm and 0 &lt;= float(lift_mm) &lt;= lift_max_mm}">
+      ${xacro.fatal('Chassis snapshot is outside model limits.')}
+    </xacro:unless>
+    <xacro:if value="${mode != 'snapshot' and (float(slide_mm) != 0 or float(lift_mm) != 0)}">
+      ${xacro.fatal('Set chassis_pose to snapshot for nonzero preview displacements.')}
+    </xacro:if>
+    <xacro:property name="dx" value="${0.129175 if mode == 'step' else float(slide_mm) / 1000}"/>
+    <xacro:property name="dz" value="${float(lift_mm) / 1000}"/>
+    <joint name="J-DG1" type="${'prismatic' if mode == 'joints' else 'fixed'}">
+      <origin xyz="${0.17118 + dx} -0.27 -0.0625" rpy="1.5707963267948966 0 1.5707963267948966"/>
       <parent link="base"/>
       <child link="DG1"/>
-      <axis xyz="0 0 1"/>
-      <dynamics damping="10.0" friction="2.0"/>
-      <limit lower="-0.1" upper="0.1" effort="200.0" velocity="0.05"/>
+      <xacro:if value="${mode == 'joints'}">
+        <axis xyz="0 0 1"/>
+        <dynamics damping="10.0" friction="2.0"/>
+        <limit lower="${-slide_max_mm / 1000}" upper="${slide_max_mm / 1000}" effort="200.0" velocity="0.05"/>
+      </xacro:if>
     </joint>
-    <joint name="J-qigang" type="prismatic">
-      <origin xyz="0.029999 -0.0277 -0.017953" rpy="1.5708 1.5708 0"/>
+    <joint name="J-qigang" type="${'prismatic' if mode == 'joints' else 'fixed'}">
+      <origin xyz="0.029999 ${-0.0277 - dz} -0.017953" rpy="1.5707963267948966 1.5707963267948966 0"/>
       <parent link="DG1"/>
       <child link="qigang"/>
-      <axis xyz="0 0 1"/>
-      <dynamics damping="10.0" friction="2.0"/>
-      <limit lower="0" upper="0.1" effort="200.0" velocity="0.05"/>
+      <xacro:if value="${mode == 'joints'}">
+        <axis xyz="0 0 1"/>
+        <dynamics damping="10.0" friction="2.0"/>
+        <limit lower="0" upper="${lift_max_mm / 1000}" effort="200.0" velocity="0.05"/>
+      </xacro:if>
     </joint>
   </xacro:macro>
 </robot>

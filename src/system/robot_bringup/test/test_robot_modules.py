@@ -31,7 +31,8 @@ def test_real_launch_uses_robot_packages_and_the_automatic_plc_channel():
     assert executables["execute_real"] == "robot_executor"
     assert "rebar_gazebo" not in executables.values()
     deps = ET.parse(BRINGUP / "package.xml").getroot().findall("exec_depend")
-    assert set(executables.values()) <= {dep.text for dep in deps}
+    assert executables["arm_feedback.py"] == "robot_bringup"
+    assert set(executables.values()) - {"robot_bringup"} <= {dep.text for dep in deps}
 
 
 def test_shared_command_and_control_channels_agree_across_packages():

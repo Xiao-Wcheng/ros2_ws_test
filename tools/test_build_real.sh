@@ -2,7 +2,8 @@
 # Exercise the CLI in a disposable fixture. No real ROS, installer or compiler.
 set -euo pipefail
 project="$(cd "$(dirname "$0")/.." && pwd)"
-fixture="$(mktemp -d)"
+tmp_base=$(cd -- "${TMPDIR:-/tmp}" && pwd -P)
+fixture=$(mktemp -d "$tmp_base/g-robot-build-check.XXXXXXXX")
 trap 'rm -rf -- "$fixture"' EXIT
 cd "$fixture"
 mkdir -p usr/bin ros src/control/chassis_control src/system/robot_interfaces/{msg,srv}
@@ -37,13 +38,16 @@ expect_status 2 --unexpected
 expect_status 1 --check
 for missing in snap7.h libsnap7.so python3 rclcpp slam_toolbox rcl_interfaces \
     arm_control binding_control rm_interface.h libapi_cpp.so joint_state_publisher_gui \
-    display.launch.py assembly.rviz assembly_calibration.yaml; do
+    display.launch.py assembly.rviz assembly_calibration.yaml arm_controllers.yaml \
+    arm_home.py arm_home_core.py arm_feedback.py arm_feedback_core.py \
+    arm_feedback.launch.py arm_control.launch.py trajectory_msgs builtin_interfaces; do
   contains "$missing"
 done
 expect_status 1 --chassis-only --check
 contains snap7.h
 [[ $output != *slam_toolbox* && $output != *YDLidar* && $output != *arm_sdk* && $output != *binding_control* ]]
-[[ $output != *joint_state_publisher_gui* && $output != *robot_description* ]]
+[[ $output != *joint_state_publisher_gui* && $output != *robot_description* &&
+   $output != *robot_bringup* && $output != *trajectory_msgs* && $output != *builtin_interfaces* ]]
 [[ ! -e build && ! -e install && ! -e "$TRACE" ]]
 
 # Synthetic Humble installation with only chassis_control prerequisites.
@@ -90,7 +94,7 @@ expect_status 0 --check --chassis-only
 [[ ! -e "$TRACE" && ! -e build && ! -e install ]]
 
 # Full build adds both controllers, the vendor SDK, and extra ROS packages.
-for package in rcl_interfaces rclpy rmw sensor_msgs geometry_msgs nav_msgs visualization_msgs \
+for package in rcl_interfaces rclpy rmw sensor_msgs geometry_msgs nav_msgs builtin_interfaces trajectory_msgs \
     tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2 xacro \
     robot_state_publisher joint_state_publisher; do
   mkdir -p "ros/share/$package"
@@ -111,19 +115,32 @@ touch "$arm/lib/linux_x86_64/libapi_cpp.so"
 # Preview resources are part of the full workspace. A desktop session is
 # never required to build, and the chassis-only profile needs no GUI package.
 model=src/system/robot_description
+bringup=src/system/robot_bringup
+mkdir -p "$bringup"/{launch,config,scripts}
+touch "$bringup"/scripts/{arm_feedback,arm_feedback_core,arm_home,arm_home_core}.py \
+      "$bringup"/launch/{real_robot,arm_feedback,arm_control}.launch.py "$bringup/config/real_robot.yaml"
 mkdir -p "$model"/{launch,config,urdf}
 touch "$model"/{launch/display.launch.py,config/assembly.rviz,config/assembly_calibration.yaml} \
-      "$model"/{config/arm_home.yaml,urdf/robot.urdf.xacro}
+      "$model"/{config/arm_home.yaml,config/arm_controllers.yaml,urdf/robot.urdf.xacro}
 expect_status 1 --check
 contains joint_state_publisher_gui
 expect_status 0 --check --s7-only
 mkdir -p ros/share/joint_state_publisher_gui
 touch ros/share/joint_state_publisher_gui/package.xml
-for resource in launch/display.launch.py config/assembly.rviz config/assembly_calibration.yaml; do
-  mv "$model/$resource" hidden.resource
+for resource in "$model"/{launch/display.launch.py,config/assembly.rviz,config/assembly_calibration.yaml} \
+    "$model"/config/{arm_home,arm_controllers}.yaml \
+    "$bringup"/scripts/{arm_feedback,arm_feedback_core,arm_home,arm_home_core}.py \
+    "$bringup"/launch/{real_robot,arm_feedback,arm_control}.launch.py "$bringup/config/real_robot.yaml"; do
+  mv "$resource" hidden.resource
   expect_status 1 --check
   contains "$resource"
-  mv hidden.resource "$model/$resource"
+  mv hidden.resource "$resource"
+done
+for package in trajectory_msgs builtin_interfaces; do
+  mv "ros/share/$package/package.xml" hidden.package
+  expect_status 1 --check
+  contains "$package"
+  mv hidden.package "ros/share/$package/package.xml"
 done
 expect_status 0 --check
 mv "$arm/include/rm_define.h" hidden.h

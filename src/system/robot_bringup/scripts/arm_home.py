@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Publish one validated HOME trajectory after the arm controller is ready."""
+"""Publish a simulated HOME trajectory after the Gazebo arm controller is ready."""
 
-import rclpy
+from pathlib import Path
+
+from ament_index_python.packages import get_package_share_directory
 from builtin_interfaces.msg import Duration as DurationMsg
+import rclpy
 from rclpy.node import Node
 from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
+import yaml
 
 from arm_home_core import validate_home_configuration
 
@@ -15,12 +19,15 @@ class ArmHomePublisher(Node):
     def __init__(self) -> None:
         super().__init__("arm_home_publisher")
 
-        default_names = [f"J-RB{index}" for index in range(1, 7)]
-        self.declare_parameter("joint_names", default_names)
-        self.declare_parameter("positions", [0.0] * len(default_names))
-        self.declare_parameter("move_duration_sec", 3.0)
-        self.declare_parameter("publish_retries", 1)
-        self.declare_parameter("controller_wait_timeout_sec", 30.0)
+        if not self.get_parameter("use_sim_time").value:
+            raise ValueError("The Gazebo HOME publisher requires use_sim_time=true")
+
+        config = Path(get_package_share_directory("robot_description")) / "config/arm_home.yaml"
+        defaults = yaml.safe_load(config.read_text(encoding="utf-8"))[
+            "arm_home_publisher"]["ros__parameters"]
+        for key in ("joint_names", "positions", "move_duration_sec",
+                    "publish_retries", "controller_wait_timeout_sec"):
+            self.declare_parameter(key, defaults[key])
 
         duration = self.get_parameter("move_duration_sec").value
         retries = self.get_parameter("publish_retries").value
@@ -30,6 +37,8 @@ class ArmHomePublisher(Node):
             duration,
             retries,
         )
+        if set(self._joint_names) != set(defaults["joint_names"]):
+            raise ValueError("joint_names must match the simulated arm controller")
         self._duration_sec = float(duration)
         self._remaining_publishes = int(retries)
         self._wait_timeout_sec = float(

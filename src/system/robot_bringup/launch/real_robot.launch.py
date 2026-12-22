@@ -12,12 +12,18 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def display_description(mount, calibration_file=None):
-    """Reuse the simulation model and HOME values; adapt only the TF mounting."""
+def display_description(mount, calibration_file=None, arm_display='home'):
+    """Build a display model. Hardware feedback keeps full controller turns."""
+    if arm_display not in ('home', 'hardware'):
+        raise ValueError('Unknown arm_display mode')
     share = Path(get_package_share_directory('robot_description'))
     mappings = {'use_arm_control': 'false', 'use_robot_collision': 'false'}
-    if calibration_file:
-        mappings['calibration_file'] = str(Path(calibration_file).expanduser().resolve())
+    if arm_display == 'hardware':
+        mappings['arm_joint_profile'] = 'controller'
+    mappings['calibration_file'] = str(
+        Path(calibration_file).expanduser().resolve() if calibration_file
+        else share / 'config/assembly_calibration.yaml')
+    mappings['controllers_file'] = str(share / 'config/arm_controllers.yaml')
     doc = xacro.process_file(str(share / 'urdf/robot.urdf.xacro'), mappings=mappings)
     robot = ET.fromstring(doc.toxml())
     # Ground projection and CAD origin match the verified simulation (0.315 m).
@@ -36,8 +42,31 @@ def display_description(mount, calibration_file=None):
         if element.tag in ('gazebo', 'ros2_control'):
             robot.remove(element)
     preview = runpy.run_path(str(share / 'launch/display.launch.py'))
-    zeros = preview['display_zeros'](share / 'config/arm_home.yaml')
+    zeros = None
+    if arm_display == 'home':
+        zeros = preview['display_zeros'](share / 'config/arm_home.yaml')
     return preview['rviz_visuals'](ET.tostring(robot, encoding='unicode')), zeros
+
+
+def display_nodes(mount, calibration_file, arm_display):
+    model, home = display_description(mount, calibration_file, arm_display)
+    common = {'use_sim_time': False}
+    params = {'robot_description': ParameterValue(model, value_type=str)}
+    remaps = [('joint_states', '/display_joint_states')]
+    transforms = Node(
+        package='robot_state_publisher', executable='robot_state_publisher',
+        name='robot_state_publisher', parameters=[common, params],
+        remappings=remaps, output='screen')
+    if arm_display == 'hardware':
+        source = Node(
+            package='robot_bringup', executable='arm_feedback.py', name='arm_display',
+            parameters=[common, params], output='screen')
+    else:
+        source = Node(
+            package='joint_state_publisher', executable='joint_state_publisher',
+            name='display_joint_states', parameters=[common, home, {'rate': 10}],
+            remappings=remaps, output='screen')
+    return [transforms, source]
 
 
 def validate_settings(settings):
@@ -51,7 +80,7 @@ def validate_settings(settings):
         raise ValueError('PLC bridge and executor require matching rebar_pitch_m')
 
 
-def start_nodes(context):
+def start_nodes(context, rviz_action):
     value = lambda name: context.launch_configurations[name]
     config = Path(value('config')).expanduser()
     settings = yaml.safe_load(config.read_text(encoding='utf-8'))
@@ -65,21 +94,14 @@ def start_nodes(context):
     share = Path(get_package_share_directory('robot_bringup'))
     navigation = Path(get_package_share_directory('robot_navigation'))
     common = {'use_sim_time': False}
-    model, home = display_description(mount, value('calibration_file'))
-    model_parameters = {'robot_description': ParameterValue(model, value_type=str)}
+    display = display_nodes(mount, value('calibration_file'), value('arm_display'))
     execution = {}
     if value('direction'):
         execution['start_longitudinal_direction'] = value('direction')
     for name in ('length_m', 'max_lateral_offset_m'):
         if value(name):
             execution[name] = float(value(name))
-    nodes = [
-        Node(package='robot_state_publisher', executable='robot_state_publisher',
-             name='robot_state_publisher', parameters=[common, model_parameters],
-             remappings=[('joint_states', '/display_joint_states')], output='screen'),
-        Node(package='joint_state_publisher', executable='joint_state_publisher',
-             name='display_joint_states', parameters=[common, home, {'rate': 10}],
-             remappings=[('joint_states', '/display_joint_states')], output='screen'),
+    nodes = display + [
         Node(package='ydlidar_ros2_driver', executable='ydlidar_ros2_driver_node',
              name='ydlidar_ros2_driver_node', parameters=[str(config), common, {'port': port}],
              remappings=[('scan', '/scan_raw')], output='screen'),
@@ -105,18 +127,21 @@ def start_nodes(context):
              parameters=[str(config), common, execution], output='screen'),
     ]
     if value('rviz') == 'true':
-        nodes.append(Node(package='rviz2', executable='rviz2', name='real_rviz',
-                          arguments=['-d', str(share / 'rviz/real_robot.rviz')], parameters=[common],
-                          remappings=[('/scan', visual_scan)]))
+        nodes.append(rviz_action(share / 'rviz/real_robot.rviz', name='real_rviz',
+                                 parameters=[common], remappings=[('/scan', visual_scan)]))
     return nodes
 
 
 def generate_launch_description():
+    description = Path(get_package_share_directory('robot_description'))
+    viewer = runpy.run_path(str(description / 'launch/display.launch.py'))
     share = Path(get_package_share_directory('robot_bringup'))
     return LaunchDescription([
         DeclareLaunchArgument('config', default_value=str(share / 'config/real_robot.yaml')),
         DeclareLaunchArgument('calibration_file', default_value='',
                               description='Optional assembly YAML for the display model only.'),
+        DeclareLaunchArgument('arm_display', default_value='home', choices=['home', 'hardware'],
+                              description='Display HOME or use an existing hardware /arm driver.'),
         DeclareLaunchArgument('port', default_value='', description='Lidar port, empty uses YAML'),
         DeclareLaunchArgument('plc_ip', default_value='', description='PLC address, empty uses YAML'),
         DeclareLaunchArgument('rviz', default_value='true', choices=['true', 'false']),
@@ -126,5 +151,6 @@ def generate_launch_description():
                               description='Longitudinal route length in metres; empty uses YAML'),
         DeclareLaunchArgument('max_lateral_offset_m', default_value='',
                               description='Offset from route in metres, 0 forbids lateral detours, empty uses YAML'),
-        OpaqueFunction(function=start_nodes),
+        viewer['rviz_render_argument'](),
+        OpaqueFunction(function=start_nodes, kwargs={'rviz_action': viewer['rviz_action']}),
     ])

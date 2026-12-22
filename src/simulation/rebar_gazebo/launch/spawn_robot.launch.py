@@ -29,6 +29,9 @@ def generate_launch_description():
         Command([
             'xacro ',
             xacro_file,
+            ' chassis_pose:=', LaunchConfiguration('chassis_pose'),
+            ' chassis_slide_mm:=', LaunchConfiguration('chassis_slide_mm'),
+            ' chassis_lift_mm:=', LaunchConfiguration('chassis_lift_mm'),
             ' use_arm_control:=', use_arm_control,
             ' use_robot_collision:=', use_robot_collision,
             ' controllers_file:=', controllers_file,
@@ -93,6 +96,18 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            'chassis_pose', default_value='joints', choices=['joints', 'snapshot', 'step'],
+            description='Movable supports, fixed inspection pose, or the BZ-00 STEP reference.',
+        ),
+        DeclareLaunchArgument(
+            'chassis_slide_mm', default_value='0',
+            description='Snapshot only. Synchronized carriage shift in mm, -100 to 100.',
+        ),
+        DeclareLaunchArgument(
+            'chassis_lift_mm', default_value='0',
+            description='Snapshot only. Downward rod extension in mm, 0 to 100.',
+        ),
         DeclareLaunchArgument(
             'use_sim_time',
             default_value='false',

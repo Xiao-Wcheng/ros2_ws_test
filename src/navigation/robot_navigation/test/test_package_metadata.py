@@ -43,6 +43,7 @@ def test_package_manifest_declares_ros_humble_runtime_dependencies():
         'launch',
         'launch_ros',
         'slam_toolbox',
+        'robot_description',
         'rviz2',
     } <= dependencies
     assert dependencies.isdisjoint({

@@ -1,0 +1,73 @@
+{
+  "repository": "https://github.com/RealManRobot/ros2_rm_robot",
+  "ref": "humble",
+  "commit": "5f6c295d4f181c8428302e211e9cb53a4c3983bf",
+  "variant": {
+    "base_type": "base_link_III",
+    "link6_type": "Link6"
+  },
+  "license": "Apache-2.0",
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha": "532766c1397ebcda039967aaea4858defc27774d",
+      "sha256": "cc144ade7a0c0760b7b6f334c7b98f615e108167933b9f3aec5e144812b96e54",
+      "byte_count": 11916
+    },
+    {
+      "path": "rm_description/urdf/rml_63.urdf.xacro",
+      "sha": "3e320f696a6ac3958d5aca8989db8ae6419a227a",
+      "sha256": "226a968ed0ebbba22560b3c081d54cf18b887e57f776ff35fdefddd49ee0953e",
+      "byte_count": 16909
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/base_link.STL",
+      "sha": "c6f100a616977567a0f0aa2eabd04a1f60bd80dd",
+      "sha256": "6df1b234db4fefdbbf95f6cbae6a42ffc349c7573a48dbe4e07d0c92f454a173",
+      "byte_count": 519284,
+      "triangles": 10384
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link1.STL",
+      "sha": "2d15185bd1f50800cd3b8c885732e2c97b868f7f",
+      "sha256": "48e2b4bc9b895b0e648c346c708ca02ce19aaf8cc9c1fabf1144433401199d00",
+      "byte_count": 485784,
+      "triangles": 9714
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link2.STL",
+      "sha": "92f4714b601921da20564009f9fd2bd3f5a24cec",
+      "sha256": "eb7bd779a1ca8de8551ee945a932d435a8c3407abc9d98adf22315f0c1389858",
+      "byte_count": 183884,
+      "triangles": 3676
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link3.STL",
+      "sha": "f4428e3e2cb55cfdd0e657884583411e9a8d4a84",
+      "sha256": "43ee786b091f4c010bb363e2ea85a3354b9e7498a2312011aff426f55112b9d6",
+      "byte_count": 288384,
+      "triangles": 5766
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link4.STL",
+      "sha": "8de371e972c885f0263d48ec2823df80679860a0",
+      "sha256": "91880dcaf63b12e7f27f1407fe17beb7e3306e9d0477bf2388e561da7d2d95eb",
+      "byte_count": 198884,
+      "triangles": 3976
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link5.STL",
+      "sha": "2753f605553f9adb200b307cd82e3f87faedb067",
+      "sha256": "dedd7ff3cafe10e7041ba8dcba406c07b1142edcccc7ba4a10a0b2ada66ea759",
+      "byte_count": 235284,
+      "triangles": 4704
+    },
+    {
+      "path": "rm_description/meshes/rm_63_III_arm/link6.STL",
+      "sha": "d978f11ece08634353ee9f31906cd07c867f66a8",
+      "sha256": "67de729fae5ac84252188a4850572854afa892b3de6bdb072b67c6e978dae2af",
+      "byte_count": 170584,
+      "triangles": 3410
+    }
+  ]
+}

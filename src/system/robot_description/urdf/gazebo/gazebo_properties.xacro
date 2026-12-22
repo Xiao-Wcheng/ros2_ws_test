@@ -3,7 +3,7 @@
   <xacro:macro name="binding_robot_gazebo_properties" params="">
     <!--
       The verified simulator moves the complete model kinematically through
-      /set_entity_state. Gravity remains disabled while Gazebo runs for sensors.
+      /set_entity_state. Only the separate fixed-base arm diagnostics enable gravity.
       Optional collision geometry is intended for later diagnostic runs only.
     -->
     <gazebo reference="base">
@@ -34,29 +34,29 @@
       <gravity>false</gravity>
       <selfCollide>false</selfCollide>
     </gazebo>
-    <gazebo reference="RB1">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link1">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
-    <gazebo reference="RB2">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link2">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
-    <gazebo reference="RB3">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link3">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
-    <gazebo reference="RB4">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link4">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
-    <gazebo reference="RB5">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link5">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
-    <gazebo reference="RB6">
-      <gravity>false</gravity>
-      <selfCollide>false</selfCollide>
+    <gazebo reference="link6">
+      <gravity>${'true' if arm_physics else 'false'}</gravity>
+      <selfCollide>${'true' if arm_physics else 'false'}</selfCollide>
     </gazebo>
     <gazebo reference="laser_link">
       <gravity>false</gravity>

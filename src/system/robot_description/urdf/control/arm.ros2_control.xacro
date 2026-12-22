@@ -43,42 +43,42 @@
         <state_interface name="velocity"/>
       </joint>
       <!-- Only the six arm joints accept commands in Scheme B. -->
-      <joint name="J-RB1">
+      <joint name="joint1">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="J-RB2">
+      <joint name="joint2">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="J-RB3">
+      <joint name="joint3">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="J-RB4">
+      <joint name="joint4">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="J-RB5">
+      <joint name="joint5">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>
         </state_interface>
         <state_interface name="velocity"/>
       </joint>
-      <joint name="J-RB6">
+      <joint name="joint6">
         <command_interface name="position"/>
         <state_interface name="position">
           <param name="initial_value">0.0</param>

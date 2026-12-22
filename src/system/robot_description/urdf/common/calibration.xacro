@@ -39,6 +39,16 @@
       <xacro:calibration_frame parent="tool0" child="arm_tip_ref" record="${tip_ref}"/>
       <xacro:calibration_frame parent="arm_tip_ref" child="abc_tcp" record="${assembly['arm_tip_to_abc']}"/>
     </xacro:if>
+    <!-- Optional reference for the display only. A verified record always
+         wins. Never publish abc_tcp on the basis of an assumed alignment. -->
+    <xacro:if value="$(arg show_nominal_abc)">
+      <xacro:if value="$(arg use_arm_control)">
+        ${xacro.fatal('Nominal Abc is for inspection only')}
+      </xacro:if>
+      <xacro:unless value="${tip_ref.get('verified', False)}">
+        <xacro:calibration_frame parent="tool0" child="abc_tcp_nominal" record="${assembly['arm_tip_to_abc']}"/>
+      </xacro:unless>
+    </xacro:if>
     <xacro:if value="${camera_ref.get('verified', False)}">
       <xacro:calibration_frame parent="d435i_body_link" child="camera_link" record="${camera_ref}"/>
     </xacro:if>

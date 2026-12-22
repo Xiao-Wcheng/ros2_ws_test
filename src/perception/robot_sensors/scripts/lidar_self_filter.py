@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Mask lidar returns caused by the arm in its fixed HOME travel pose."""
 
-from copy import deepcopy
+from copy import copy
 
 import rclpy
 from rclpy.node import Node
@@ -79,7 +79,8 @@ class LidarSelfFilter(Node):
 
     def scan_callback(self, message: LaserScan) -> None:
         """Mask HOME-pose arm returns and preserve message metadata."""
-        filtered = deepcopy(message)
+        # Only ranges are replaced. Never mutate the shared header or intensities.
+        filtered = copy(message)
         filtered.ranges = mask_self_returns(
             ranges=message.ranges,
             angle_min=float(message.angle_min),

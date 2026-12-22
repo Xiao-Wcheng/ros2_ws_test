@@ -56,7 +56,7 @@ bash build_real.sh --check
 bash tools/test_build_real.sh
 ```
 
-`bash tools/test_offline.sh` 会在临时目录构建消息和 C++ 协议测试，再做消息序列化与 Python 测试。此流程需要 ROS 2 Humble、系统 Python 3.10、colcon、CMake、C++17、pytest、ament 测试工具和 PyYAML。离线流程不需要厂家动态库、雷达或 PLC。项目内的头文件可用于模拟 RealMan 和 Snap7 的调用，缺少头文件时会提示跳过对应检查。
+`bash tools/test_offline.sh` 会在临时目录构建消息和 C++ 协议测试，再做消息序列化与 Python 测试。此流程需要 ROS 2 Humble、系统 Python 3.10、colcon、CMake、C++17、pytest、ament 测试工具、PyYAML、NumPy（`python3-numpy`）和 Xacro。测试脚本退出时清理临时构建、ROS 日志和 pytest 数据。离线流程不需要厂家动态库、雷达或 PLC。项目内的头文件可用于模拟 RealMan 和 Snap7 的调用，缺少头文件时会提示跳过对应检查。
 
 ## 构建
 

@@ -13,7 +13,7 @@ def _node(monkeypatch):
 
     node = object.__new__(module.PathExecutorNode)
     node.require_arm_home = True
-    node.arm_home_joint_names = ('J-RB1', 'J-RB2')
+    node.arm_home_joint_names = ('joint1', 'joint2')
     node.arm_home_positions = (0.0, 1.0)
     node.arm_home_tolerance_rad = 0.03
     node.arm_home_confirm_duration_sec = 0.5
@@ -134,7 +134,7 @@ def test_home_config_follows_description_and_explicit_overrides(monkeypatch, tmp
     (tmp_path / 'config').mkdir()
     (tmp_path / 'config' / 'arm_home.yaml').write_text(
         'arm_home_publisher:\n  ros__parameters:\n'
-        '    joint_names: [J-RB1, J-RB2]\n'
+        '    joint_names: [joint1, joint2]\n'
         '    positions: [0.01, -0.02]\n',
         encoding='utf-8',
     )
@@ -149,7 +149,7 @@ def test_home_config_follows_description_and_explicit_overrides(monkeypatch, tmp
     node.get_parameter = lambda key: SimpleNamespace(value=params[key])
     node.declare_and_read_arm_interlock_parameters()
     lookup.assert_called_once_with('robot_description')
-    assert node.arm_home_joint_names == ('J-RB1', 'J-RB2')
+    assert node.arm_home_joint_names == ('joint1', 'joint2')
     assert node.arm_home_positions == (0.03, -0.04)
     del params['arm_home_positions']
     node.declare_and_read_arm_interlock_parameters()

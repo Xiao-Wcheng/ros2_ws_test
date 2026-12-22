@@ -35,26 +35,22 @@ def mask_self_returns(
         if not all(math.isfinite(v) for v in (laser_x_m, laser_y_m, laser_yaw_rad)):
             raise ValueError('laser mount must be finite')
 
+    span = blocked_angle_max - blocked_angle_min
     for index, distance in enumerate(filtered):
+        if not (math.isfinite(distance) and 0.0 < distance <= self_range_max):
+            continue
         angle = angle_min + index * angle_increment
-        # Also handle a real mount's 150..210 degree sector across +/-pi.
-        span = blocked_angle_max - blocked_angle_min
-        in_arm_sector = span >= 2.0 * math.pi or (
-            (angle - blocked_angle_min) % (2.0 * math.pi) <= span
-        )
-        is_near_self = math.isfinite(distance) and 0.0 < distance <= self_range_max
-
-        inside_body = True
-        if body_bounds is not None and is_near_self:
-            x = laser_x_m + distance * math.cos(angle + laser_yaw_rad)
-            y = laser_y_m + distance * math.sin(angle + laser_yaw_rad)
-            inside_body = body_bounds[0] <= x <= body_bounds[1] and body_bounds[2] <= y <= body_bounds[3]
-        # Physical HOME bounds govern self hits when available.
-        # Do not enlarge them by navigation clearance. Keep invalid zeros.
-        is_self = inside_body if body_bounds is not None else in_arm_sector
-        if is_near_self and is_self:
+        if body_bounds is None:
+            # Permit sectors that cross the -pi/+pi boundary.
+            is_self = span >= math.tau or (angle - blocked_angle_min) % math.tau <= span
+        else:
+            # Apply the physical HOME envelope without navigation clearance.
+            bearing = angle + laser_yaw_rad
+            x = laser_x_m + distance * math.cos(bearing)
+            y = laser_y_m + distance * math.sin(bearing)
+            is_self = (body_bounds[0] <= x <= body_bounds[1]
+                       and body_bounds[2] <= y <= body_bounds[3])
+        if is_self:
             filtered[index] = math.nan
 
     return filtered
-
-# body_self_filter_v1

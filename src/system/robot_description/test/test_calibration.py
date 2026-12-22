@@ -45,7 +45,7 @@ def test_missing_or_unverified_records_add_nothing(tmp_path, calibration):
         root = expand(tmp_path, config)
         assert not extra_frames(root)
         assert not extra_masses(root)
-        assert len(root.findall('link')) == 21
+        assert len(root.findall('link')) == 38
 
 
 def test_abc_is_relative_to_arm_tip_only(tmp_path, calibration):
@@ -70,7 +70,7 @@ def test_camera_bridge_does_not_create_driver_frames(tmp_path, calibration):
         verified=True, xyz_m=[0.02, 0, 0], rpy_rad=[0.1, 0.2, -0.1])
     root = expand(tmp_path, calibration)
     joint, = extra_frames(root)
-    assert len(root.findall('link')) == 22
+    assert len(root.findall('link')) == 39
     assert joint.find('parent').get('link') == 'd435i_body_link'
     assert joint.find('child').get('link') == 'camera_link'
     assert list(map(float, joint.find('origin').get('rpy').split())) == [0.1, 0.2, -0.1]

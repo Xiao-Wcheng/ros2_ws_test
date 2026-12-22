@@ -6,6 +6,8 @@
   <description>Modular Xacro description, Gazebo sensors, and optional arm ros2_control configuration for the binding robot.</description>
   <maintainer email="ros@todo.todo">ros</maintainer>
   <license>MIT</license>
+  <!-- RealMan III-B mesh resources and derived color partitions. -->
+  <license>Apache-2.0</license>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

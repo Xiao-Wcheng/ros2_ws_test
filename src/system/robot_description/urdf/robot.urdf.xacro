@@ -2,12 +2,32 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="binding_robot">
   <xacro:arg name="use_arm_control" default="false"/>
   <xacro:arg name="use_robot_collision" default="false"/>
+  <xacro:arg name="arm_joint_profile" default="simulation"/>
+  <xacro:arg name="show_nominal_abc" default="false"/>
+  <xacro:arg name="arm_physics" default="false"/>
+  <xacro:include filename="common/arm_limits.xacro"/>
+  <xacro:if value="$(arg arm_physics)">
+    <xacro:unless value="$(arg use_robot_collision)">
+      ${xacro.fatal('Enable use_robot_collision for fixed-base arm diagnostics')}
+    </xacro:unless>
+    <link name="world"/>
+    <joint name="world_to_diagnostic_base" type="fixed">
+      <parent link="world"/>
+      <child link="base"/>
+      <origin xyz="0 0 0.315" rpy="0 0 0"/>
+    </joint>
+  </xacro:if>
+  <!-- Snapshot parameters are for static CAD inspection only. -->
+  <xacro:arg name="chassis_pose" default="joints"/>
+  <xacro:arg name="chassis_slide_mm" default="0"/>
+  <xacro:arg name="chassis_lift_mm" default="0"/>
   <xacro:arg name="controllers_file" default="$(find robot_description)/config/arm_controllers.yaml"/>
   <xacro:arg name="calibration_file" default="$(find robot_description)/config/assembly_calibration.yaml"/>
   <xacro:include filename="common/calibration.xacro"/>
   <xacro:arg name="binding_tip_xyz" default="0 0 0.04283384783412"/>
   <xacro:include filename="common/materials.xacro"/>
   <xacro:include filename="components/base.xacro"/>
+  <xacro:include filename="components/chassis_equipment.xacro"/>
   <xacro:include filename="components/binding_mechanism.xacro"/>
   <xacro:include filename="components/arm.xacro"/>
   <xacro:include filename="components/binding_gun.xacro"/>
@@ -17,10 +37,11 @@
   <xacro:include filename="gazebo/gazebo_sensors.xacro"/>
   <xacro:include filename="control/arm.ros2_control.xacro"/>
   <xacro:binding_robot_base use_robot_collision="$(arg use_robot_collision)"/>
+  <xacro:chassis_equipment use_robot_collision="$(arg use_robot_collision)"/>
   <xacro:binding_mechanism use_robot_collision="$(arg use_robot_collision)"/>
   <xacro:binding_robot_arm use_robot_collision="$(arg use_robot_collision)"/>
-  <xacro:binding_gun use_robot_collision="$(arg use_robot_collision)" binding_tip_xyz="$(arg binding_tip_xyz)"/>
   <xacro:wrist_camera use_robot_collision="$(arg use_robot_collision)"/>
+  <xacro:binding_gun use_robot_collision="$(arg use_robot_collision)" binding_tip_xyz="$(arg binding_tip_xyz)"/>
   <xacro:binding_robot_sensors use_robot_collision="$(arg use_robot_collision)"/>
   <xacro:assembly_frames/>
   <xacro:binding_robot_gazebo_properties/>

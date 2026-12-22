@@ -3,8 +3,8 @@
   <xacro:macro name="binding_gun" params="use_robot_collision binding_tip_xyz">
     <!-- MOD880_275.step. Local -X points towards the tip. The topmost housing
          feature is 20 mm below the horizontal plate. Centred, flush fit. -->
-    <joint name="tool0_to_binding_gun" type="fixed">
-      <parent link="tool0"/>
+    <joint name="mount_to_binding_gun" type="fixed">
+      <parent link="d435i_mount_link"/>
       <child link="binding_gun_link"/>
       <origin xyz="0.04007196435033 0.01113135543756 0.3028247176039" rpy="0.003041933524816 1.57061764572 -3.138551718184"/>
     </joint>

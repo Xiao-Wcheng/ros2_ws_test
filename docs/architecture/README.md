@@ -9,7 +9,7 @@
 | 目录 | 主要职责 | 已有 ROS 包 | 预留目录 |
 |---|---|---|---|
 | [system](../../src/system/) | 整机启动、接口、机械模型、诊断与界面 | `robot_bringup`、`robot_interfaces`、`robot_description` | `robot_diagnostics`、`robot_hmi` |
-| [control](../../src/control/) | 设备控制与共用 PLC 通信 | `chassis_control`、`arm_control`、`binding_control` | `plc_bridge` |
+| [control](../../src/control/) | 设备控制与共用 PLC 通信 | `chassis_control`、`arm_control`、`binding_control` | — |
 | [perception](../../src/perception/) | 传感器、视觉与标定 | `ydlidar_ros2_driver`、`robot_sensors` | `camera_driver`、`robot_vision`、`robot_calibration` |
 | [navigation](../../src/navigation/) | 里程计、建图、定位与避障 | `rf2o_laser_odometry`、`robot_navigation` | — |
 | [tasks](../../src/tasks/) | 覆盖任务、分段执行和工位协调 | `rebar_coverage`、`robot_executor` | `robot_task_manager` |
@@ -19,7 +19,7 @@
 
 ## 机械结构和作业顺序
 
-机械臂安装在移动底盘上。绑扎枪与机械臂末端固定连接，相机也装在末端，采用手眼标定。底盘与绑扎枪共用一台 PLC。
+机械臂安装在移动底盘上。绑扎枪与机械臂末端固定连接，相机也装在末端，采用手眼标定。底盘与绑扎枪共用一台 PLC。两者通过 `chassis_control/s7_plc_bridge` 共用一个 Snap7 客户端。
 
 一个工位对应多个绑扎点。计划按以下顺序组织任务。
 
@@ -28,13 +28,12 @@
 3. 使用相机内参、手眼标定和枪尖工具中心点确定目标位置。机械臂在当前工位依次处理可达点。
 4. 分别记录绑扎动作反馈和每个点的作业结果。完成工位任务并确认机械臂处于允许移动的姿态后，再切换工位。
 
-## 预留的 7 个模块
+## 预留的 6 个模块
 
 这些目录尚未注册成 ROS 2 包，没有可运行节点或硬件参数。各模块的 `src/`、`config/`、`launch/`、`test/` 分别用于实现、参数、启动和测试。空的 `.gitkeep` 用于保留目录。
 
 | 路径 | 计划职责 |
 |---|---|
-| `src/control/plc_bridge/` | 供底盘与绑扎枪共用的 PLC 通信层。现用 S7 桥仍在 `chassis_control`，本目录不建立第二条连接。 |
 | `src/perception/camera_driver/` | 对接末端相机 SDK，提供图像、采集时间与相机信息。 |
 | `src/perception/robot_vision/` | 识别交叉点和绑扎状态。模型资源位置为 `models/`。 |
 | `src/perception/robot_calibration/` | 在 `config/` 下分别存放 `camera_intrinsics/` 相机内参、`hand_eye/` 手眼标定和 `tool_center_point/` 枪尖标定。 |

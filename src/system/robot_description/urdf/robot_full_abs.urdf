@@ -25,11 +25,23 @@
   <material name="arm_seal">
     <color rgba="0.137254902 0.200000000 0.282352941 1" />
   </material>
+  <material name="chassis_alloy">
+    <color rgba="0.69 0.75 0.81 1" />
+  </material>
+  <material name="chassis_drive">
+    <color rgba="0.25 0.32 0.40 1" />
+  </material>
+  <material name="chassis_belt">
+    <color rgba="0.10 0.14 0.19 1" />
+  </material>
+  <material name="chassis_sensor">
+    <color rgba="0.98 0.58 0.15 1" />
+  </material>
   <link name="base">
     <inertial>
-      <origin rpy="0 0 0" xyz="-0.101814441609565 -0.0147465765968584 -0.038934403231032" />
-      <mass value="16.5233376778751" />
-      <inertia ixx="0.0596363586455178" ixy="6.4449189666695E-05" ixz="-8.92383955831356E-05" iyy="0.152485620365332" iyz="0.0015880136931959" izz="0.187825520354914" />
+      <origin rpy="0 0 0" xyz="-0.1247874583567 -0.015804184048451 -0.036639766545703" />
+      <mass value="15.4233376778751" />
+      <inertia ixx="0.0573332060839672" ixy="0.00569631065168539" ixz="-0.0122733223737987" iyy="0.0281753074056529" iyz="0.00102356089235613" izz="0.0646108223315782" />
     </inertial>
     <visual>
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -52,6 +64,13 @@
       </geometry>
       <material name="cad_light_blue" />
     </visual>
+    <visual name="bz_lun1_shaft">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_lun1_shaft.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
   </link>
   <link name="lun2">
     <inertial>
@@ -65,6 +84,13 @@
         <mesh filename="package://robot_description/meshes/lun2.STL" />
       </geometry>
       <material name="cad_light_blue" />
+    </visual>
+    <visual name="bz_lun2_shaft">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_lun2_shaft.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
     </visual>
   </link>
   <link name="lun3">
@@ -80,6 +106,13 @@
       </geometry>
       <material name="cad_light_blue" />
     </visual>
+    <visual name="bz_lun3_shaft">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_lun3_shaft.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
   </link>
   <link name="lun4">
     <inertial>
@@ -93,6 +126,13 @@
         <mesh filename="package://robot_description/meshes/lun4.STL" />
       </geometry>
       <material name="cad_light_blue" />
+    </visual>
+    <visual name="bz_lun4_shaft">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_lun4_shaft.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
     </visual>
   </link>
   <joint name="J-lun1" type="continuous">
@@ -127,18 +167,242 @@
     <dynamics damping="2.0" friction="1.0" />
     <limit effort="30.0" velocity="20.0" />
   </joint>
+  <link name="bz_platform">
+    <visual name="bz_support_plate">
+      <origin rpy="0 0 0" xyz="-0.0075 0 -0.1192" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_support_plate.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_subframe">
+      <origin rpy="0 0 0" xyz="-0.0245 -0.0295 -0.1182" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_subframe.STL" />
+      </geometry>
+      <material name="cad_light_blue" />
+    </visual>
+    <visual name="bz_bracing">
+      <origin rpy="0 0 0" xyz="-0.005 0 -0.12295" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_bracing.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_wheel_mounts">
+      <origin rpy="0 0 0" xyz="-0.01475 0 -0.18695" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_wheel_mounts.STL" />
+      </geometry>
+      <material name="cad_light_blue" />
+    </visual>
+    <visual name="bz_wheel_steppers">
+      <origin rpy="0 0 0" xyz="0.084 -0.0000003131 -0.1892000586" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_wheel_steppers.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+    <visual name="bz_motor_pulleys">
+      <origin rpy="0 0 0" xyz="0.1615 0 -0.1892" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_motor_pulleys.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_slide_reducer">
+      <origin rpy="0 0 0" xyz="-0.16 0 -0.0642" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_slide_reducer.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+    <visual name="bz_slide_shaft">
+      <origin rpy="0 0 0" xyz="-0.2215 0 -0.0742" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_slide_shaft.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_slide_idlers">
+      <origin rpy="0 0 0" xyz="-0.012475 0 -0.0742" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_slide_idlers.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_slide_belts">
+      <origin rpy="0 0 0" xyz="-0.0155 0 -0.0742" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_slide_belts.STL" />
+      </geometry>
+      <material name="chassis_belt" />
+    </visual>
+    <visual name="bz_slide_stops">
+      <origin rpy="0 0 0" xyz="0 0 -0.0477" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_slide_stops.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_pm_mounts">
+      <origin rpy="0 0 0" xyz="0 0.266 -0.0472" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_pm_mounts.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_cx_mounts">
+      <origin rpy="0 0 0" xyz="0.2215 0 -0.2347" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_cx_mounts.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_cx_guards">
+      <origin rpy="0 0 0" xyz="0.22135 0 -0.2502" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_cx_guards.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_platform" type="fixed">
+    <parent link="base" />
+    <child link="bz_platform" />
+    <origin rpy="0 0 0" xyz="0 0 0" />
+  </joint>
+  <link name="bz_pm_t45_positive_x_link">
+    <visual name="bz_pm_t45_positive_x">
+      <origin rpy="-1.570796326795 0 -3.14159265359" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_positive_x.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_pm_t45_positive_x_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_pm_t45_positive_x_link" />
+    <origin rpy="-1.570796326795 0 -3.14159265359" xyz="0.1244 0.282 -0.0602" />
+  </joint>
+  <link name="bz_pm_t45_center_link">
+    <visual name="bz_pm_t45_center">
+      <origin rpy="-1.570796326795 0 -3.14159265359" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_center.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_pm_t45_center_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_pm_t45_center_link" />
+    <origin rpy="-1.570796326795 0 -3.14159265359" xyz="-0.0006 0.282 -0.0602" />
+  </joint>
+  <link name="bz_pm_t45_negative_x_link">
+    <visual name="bz_pm_t45_negative_x">
+      <origin rpy="-1.570796326795 0 -3.14159265359" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_pm_t45_negative_x.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_pm_t45_negative_x_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_pm_t45_negative_x_link" />
+    <origin rpy="-1.570796326795 0 -3.14159265359" xyz="-0.1256 0.282 -0.0602" />
+  </joint>
+  <link name="bz_cx441_negative_y_link">
+    <visual name="bz_cx441_negative_y">
+      <origin rpy="0 1.570796326795 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_cx441_negative_y.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_cx441_negative_y_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_cx441_negative_y_link" />
+    <origin rpy="0 -1.570796326795 0" xyz="0.2215 -0.052 -0.2752" />
+  </joint>
+  <link name="bz_cx441_inner_positive_y_link">
+    <visual name="bz_cx441_inner_positive_y">
+      <origin rpy="3.14159265359 -1.570796326795 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_cx441_inner_positive_y.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_cx441_inner_positive_y_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_cx441_inner_positive_y_link" />
+    <origin rpy="3.14159265359 -1.570796326795 0" xyz="0.2215 0.017 -0.2752" />
+  </joint>
+  <link name="bz_cx441_outer_positive_y_link">
+    <visual name="bz_cx441_outer_positive_y">
+      <origin rpy="3.14159265359 -1.570796326795 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_cx441_outer_positive_y.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="base_to_bz_cx441_outer_positive_y_link" type="fixed">
+    <parent link="base" />
+    <child link="bz_cx441_outer_positive_y_link" />
+    <origin rpy="3.14159265359 -1.570796326795 0" xyz="0.2215 0.052 -0.2752" />
+  </joint>
   <link name="DG1">
     <inertial>
       <origin rpy="0 0 0" xyz="0.270641093265886 -0.0609397346515651 -0.164844676914067" />
       <mass value="2.07880693552295" />
       <inertia ixx="0.00581667916573241" ixy="3.04956300196088E-07" ixz="-4.10744977443045E-08" iyy="0.00585687656368188" iyz="-4.08636478023533E-10" izz="0.000942492475969749" />
     </inertial>
-    <visual>
-      <origin rpy="0 0 0" xyz="0 0 0" />
+    <visual name="carriage_left">
+      <origin rpy="0 0 0" xyz="0.02999999966 -0.03619999904 -0.16504999995" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/DG1.STL" />
+        <mesh filename="package://robot_description/meshes/chassis/carriage_left.STL" />
       </geometry>
       <material name="cad_light_blue" />
+    </visual>
+    <visual name="carriage_right">
+      <origin rpy="0 0 0" xyz="0.51000000536 -0.03619999904 -0.16504999995" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/carriage_right.STL" />
+      </geometry>
+      <material name="cad_light_blue" />
+    </visual>
+    <visual name="belt_plate_left">
+      <origin rpy="0 0 0" xyz="0.05375060627 -0.01820060627 -0.16505074453" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/belt_plate_left.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="belt_plate_right">
+      <origin rpy="0 0 0" xyz="0.48625060626 -0.01820060626 -0.16504915587" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/belt_plate_right.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="belt_seat_left">
+      <origin rpy="0 0 0" xyz="0.09400060259 -0.01841060994 -0.16505059592" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/belt_seat_left.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="belt_seat_right">
+      <origin rpy="0 0 0" xyz="0.44600060994 -0.01841060993 -0.1650492721" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/belt_seat_right.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
     </visual>
   </link>
   <link name="qigang">
@@ -147,16 +411,177 @@
       <mass value="0.925788424759354" />
       <inertia ixx="0.000820182798591223" ixy="-2.77406513276585E-11" ixz="-1.17910114014638E-14" iyy="0.0101272782762897" iyz="-3.46581989972695E-13" izz="0.00990426933379979" />
     </inertial>
-    <visual>
-      <origin rpy="0 0 0" xyz="0 0 0" />
+    <visual name="foot_left">
+      <origin rpy="0 0 0" xyz="0.14709499851 0 0.18299999833" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/qigang.STL" />
+        <mesh filename="package://robot_description/meshes/chassis/foot_left.STL" />
       </geometry>
       <material name="cad_light_blue" />
     </visual>
+    <visual name="foot_right">
+      <origin rpy="0 0 0" xyz="0.14709499851 0.47999998927 0.18299999833" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/foot_right.STL" />
+      </geometry>
+      <material name="cad_light_blue" />
+    </visual>
+    <visual name="extension_left_front">
+      <origin rpy="0 0 0" xyz="-0.147905007 0 0.18624999374" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/extension_left_front.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="extension_left_rear">
+      <origin rpy="0 0 0" xyz="0.31209500134 0 0.18624999374" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/extension_left_rear.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="extension_right_front">
+      <origin rpy="0 0 0" xyz="-0.147905007 0.48000001907 0.18624999374" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/extension_right_front.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="extension_right_rear">
+      <origin rpy="0 0 0" xyz="0.31209500134 0.48000001907 0.18624999374" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/extension_right_rear.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
   </link>
+  <link name="actuator_left_front_body">
+    <visual name="actuator_left_front_body">
+      <origin rpy="-1.570796326795 0 1.570796326795" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_left_front_body.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+  </link>
+  <joint name="DG1_to_actuator_left_front_body" type="fixed">
+    <parent link="DG1" />
+    <child link="actuator_left_front_body" />
+    <origin rpy="1.5707963267948966 1.5707963267948966 0" xyz="0.02999937851 -0.1777 -0.0179532657" />
+  </joint>
+  <link name="actuator_left_front_rod">
+    <visual name="actuator_left_front_rod">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_left_front_rod.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+  </link>
+  <joint name="qigang_to_actuator_left_front_rod" type="fixed">
+    <parent link="qigang" />
+    <child link="actuator_left_front_rod" />
+    <origin rpy="0 0 0" xyz="0 0 0.17" />
+  </joint>
+  <link name="actuator_left_rear_body">
+    <visual name="actuator_left_rear_body">
+      <origin rpy="-1.570796326795 0 1.570796326795" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_left_rear_body.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+  </link>
+  <joint name="DG1_to_actuator_left_rear_body" type="fixed">
+    <parent link="DG1" />
+    <child link="actuator_left_rear_body" />
+    <origin rpy="1.5707963267948966 1.5707963267948966 0" xyz="0.03000062156 -0.1777 -0.31214673381" />
+  </joint>
+  <link name="actuator_left_rear_rod">
+    <visual name="actuator_left_rear_rod">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_left_rear_rod.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+  </link>
+  <joint name="qigang_to_actuator_left_rear_rod" type="fixed">
+    <parent link="qigang" />
+    <child link="actuator_left_rear_rod" />
+    <origin rpy="0 0 0" xyz="0.2941934696 0.00000124081 0.17" />
+  </joint>
+  <link name="actuator_right_front_body">
+    <visual name="actuator_right_front_body">
+      <origin rpy="-1.570796326795 0 1.570796326795" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_right_front_body.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+  </link>
+  <joint name="DG1_to_actuator_right_front_body" type="fixed">
+    <parent link="DG1" />
+    <child link="actuator_right_front_body" />
+    <origin rpy="1.5707963267948966 1.5707963267948966 0" xyz="0.50999938033 -0.1777 -0.0179532657" />
+  </joint>
+  <link name="actuator_right_front_rod">
+    <visual name="actuator_right_front_rod">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_right_front_rod.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+  </link>
+  <joint name="qigang_to_actuator_right_front_rod" type="fixed">
+    <parent link="qigang" />
+    <child link="actuator_right_front_rod" />
+    <origin rpy="0 0 0" xyz="-0.00000000148 0.47999999983 0.17" />
+  </joint>
+  <link name="actuator_right_rear_body">
+    <visual name="actuator_right_rear_body">
+      <origin rpy="-1.570796326795 0 1.570796326795" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_right_rear_body.STL" />
+      </geometry>
+      <material name="chassis_drive" />
+    </visual>
+  </link>
+  <joint name="DG1_to_actuator_right_rear_body" type="fixed">
+    <parent link="DG1" />
+    <child link="actuator_right_rear_body" />
+    <origin rpy="1.5707963267948966 1.5707963267948966 0" xyz="0.51000061764 -0.1777 -0.31214673381" />
+  </joint>
+  <link name="actuator_right_rear_rod">
+    <visual name="actuator_right_rear_rod">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/actuator_right_rear_rod.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+  </link>
+  <joint name="qigang_to_actuator_right_rear_rod" type="fixed">
+    <parent link="qigang" />
+    <child link="actuator_right_rear_rod" />
+    <origin rpy="0 0 0" xyz="0.29419346961 0.48000123958 0.17" />
+  </joint>
+  <link name="travel_flag_right">
+    <visual name="travel_flag_right">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/travel_flag_right.STL" />
+      </geometry>
+      <material name="chassis_sensor" />
+    </visual>
+  </link>
+  <joint name="DG1_to_travel_flag_right" type="fixed">
+    <parent link="DG1" />
+    <child link="travel_flag_right" />
+    <origin rpy="0 0 0" xyz="0.54500060259 -0.01651795308 -0.16404844326" />
+  </joint>
   <joint name="J-DG1" type="prismatic">
-    <origin rpy="1.5708 0 1.5708" xyz="0.17118 -0.27 -0.0625" />
+    <origin rpy="1.5707963267948966 0 1.5707963267948966" xyz="0.17118 -0.27 -0.0625" />
     <parent link="base" />
     <child link="DG1" />
     <axis xyz="0 0 1" />
@@ -164,258 +589,307 @@
     <limit effort="200.0" lower="-0.1" upper="0.1" velocity="0.05" />
   </joint>
   <joint name="J-qigang" type="prismatic">
-    <origin rpy="1.5708 1.5708 0" xyz="0.029999 -0.0277 -0.017953" />
+    <origin rpy="1.5707963267948966 1.5707963267948966 0" xyz="0.029999 -0.0277 -0.017953" />
     <parent link="DG1" />
     <child link="qigang" />
     <axis xyz="0 0 1" />
     <dynamics damping="10.0" friction="2.0" />
     <limit effort="200.0" lower="0" upper="0.1" velocity="0.05" />
   </joint>
-  <link name="RB1">
+  <link name="rml63_base_nominal">
     <inertial>
-      <origin rpy="0 0 0" xyz="0.0437209061946613 0.0051881856226191 0.0358609736200739" />
-      <mass value="0.923053127936502" />
-      <inertia ixx="0.000903336842417697" ixy="-0.000262517396265809" ixz="-0.000502494591800411" iyy="0.00215491143312534" iyz="-8.30339387477066E-05" izz="0.00198400457357883" />
+      <origin rpy="0 0 0" xyz="0.00020481 -0.000082366 0.043092" />
+      <mass value="1.1" />
+      <inertia ixx="0.00082415" ixy="-0.0000029296" ixz="0.000028721" iyy="0.00082056" iyz="-0.0000022126" izz="0.00068567" />
     </inertial>
-    <visual name="RB1_housing">
-      <origin rpy="0 0 0" xyz="0.00097 0.017529 0" />
+    <visual name="rml63_base_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/RB1_housing.STL" />
+        <mesh filename="package://robot_description/meshes/rml63/base_link.STL" />
       </geometry>
       <material name="arm_housing" />
     </visual>
-    <visual name="RB1_seal">
-      <origin rpy="0 0 0" xyz="0.00097 0.017529 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB1_seal.STL" />
-      </geometry>
-      <material name="arm_seal" />
-    </visual>
-    <visual name="RB1_trim">
-      <origin rpy="0 0 0" xyz="0.00097 0.017529 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB1_trim.STL" />
-      </geometry>
-      <material name="arm_trim" />
-    </visual>
   </link>
-  <link name="RB2">
-    <inertial>
-      <origin rpy="0 0 0" xyz="-0.126674384380058 0.117103798566582 0.0390863082103199" />
-      <mass value="1.5578143344773" />
-      <inertia ixx="0.0126746114636962" ixy="0.0126508671892712" ixz="-2.1124398091655E-05" iyy="0.0146646172279975" iyz="1.9521525069701E-05" izz="0.0265759847535461" />
-    </inertial>
-    <visual name="RB2_housing">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB2_housing.STL" />
-      </geometry>
-      <material name="arm_housing" />
-    </visual>
-    <visual name="RB2_seal">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB2_seal.STL" />
-      </geometry>
-      <material name="arm_seal" />
-    </visual>
-    <visual name="RB2_shell">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB2_shell.STL" />
-      </geometry>
-      <material name="arm_shell" />
-    </visual>
-    <visual name="RB2_trim">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB2_trim.STL" />
-      </geometry>
-      <material name="arm_trim" />
-    </visual>
-  </link>
-  <link name="RB3">
-    <inertial>
-      <origin rpy="0 0 0" xyz="0.00890573008463369 0.041446377440345 -0.0441573911962046" />
-      <mass value="0.715532185586224" />
-      <inertia ixx="0.00141043541845045" ixy="-0.000114500664667772" ixz="3.64200758941842E-05" iyy="0.000525174058034159" iyz="0.00018045513967685" izz="0.0013827628452338" />
-    </inertial>
-    <visual name="RB3_housing">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB3_housing.STL" />
-      </geometry>
-      <material name="arm_housing" />
-    </visual>
-    <visual name="RB3_seal">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB3_seal.STL" />
-      </geometry>
-      <material name="arm_seal" />
-    </visual>
-    <visual name="RB3_trim">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB3_trim.STL" />
-      </geometry>
-      <material name="arm_trim" />
-    </visual>
-  </link>
-  <link name="RB4">
-    <inertial>
-      <origin rpy="0 0 0" xyz="0.033474449183454 -0.000453402219381907 0.140270127962536" />
-      <mass value="0.696732631715629" />
-      <inertia ixx="0.00670858127881519" ixy="5.9798400017374E-06" ixz="-0.00165238919107246" iyy="0.00715326034480954" iyz="2.22411780213029E-05" izz="0.000746654176321052" />
-    </inertial>
-    <visual name="RB4_housing">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB4_housing.STL" />
-      </geometry>
-      <material name="arm_housing" />
-    </visual>
-    <visual name="RB4_seal">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB4_seal.STL" />
-      </geometry>
-      <material name="arm_seal" />
-    </visual>
-    <visual name="RB4_shell">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB4_shell.STL" />
-      </geometry>
-      <material name="arm_shell" />
-    </visual>
-    <visual name="RB4_trim">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB4_trim.STL" />
-      </geometry>
-      <material name="arm_trim" />
-    </visual>
-  </link>
-  <link name="RB5">
-    <inertial>
-      <origin rpy="0 0 0" xyz="0.000425930680554965 -0.0255718981273078 0.0428710829271332" />
-      <mass value="0.341393104739296" />
-      <inertia ixx="0.000407760900551508" ixy="3.90734027341423E-06" ixz="-1.45568732702708E-06" iyy="0.000172917518321238" iyz="8.75701119531015E-05" izz="0.000377185158956813" />
-    </inertial>
-    <visual name="RB5_housing">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB5_housing.STL" />
-      </geometry>
-      <material name="arm_housing" />
-    </visual>
-    <visual name="RB5_seal">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB5_seal.STL" />
-      </geometry>
-      <material name="arm_seal" />
-    </visual>
-    <visual name="RB5_shell">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB5_shell.STL" />
-      </geometry>
-      <material name="arm_shell" />
-    </visual>
-    <visual name="RB5_trim">
-      <origin rpy="0 0 0" xyz="0 0 0" />
-      <geometry>
-        <mesh filename="package://robot_description/meshes/RB5_trim.STL" />
-      </geometry>
-      <material name="arm_trim" />
-    </visual>
-  </link>
-  <joint name="J-RB1" type="revolute">
-    <origin rpy="0 0 0" xyz="0.2205 0 0.0089126" />
+  <joint name="base_to_rml63_nominal" type="fixed">
+    <origin rpy="0 0 3.141592653589793" xyz="0.2205 0 -0.1142" />
     <parent link="base" />
-    <child link="RB1" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100.0" lower="-3.05549" upper="3.15787" velocity="1.0" />
+    <child link="rml63_base_nominal" />
   </joint>
-  <joint name="J-RB2" type="revolute">
-    <origin rpy="1.5708 0 3.0904" xyz="0.088499 0.046532 0.048587" />
-    <parent link="RB1" />
-    <child link="RB2" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100.0" lower="-3.93133" upper="2.28203" velocity="1.0" />
-  </joint>
-  <joint name="J-RB3" type="revolute">
-    <origin rpy="0 0 0" xyz="-0.27904 0.25795 -0.0015" />
-    <parent link="RB2" />
-    <child link="RB3" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100.0" lower="-2.53068" upper="3.10672" velocity="1.0" />
-  </joint>
-  <joint name="J-RB4" type="revolute">
-    <origin rpy="2.4024 -1.5708 3.1346" xyz="-0.013008 0.10599 -0.0494" />
-    <parent link="RB3" />
-    <child link="RB4" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100.0" lower="-3.09307" upper="3.12028" velocity="1.0" />
-  </joint>
-  <joint name="J-RB5" type="revolute">
-    <origin rpy="1.5708 -0.8246 -1.5844" xyz="0.049996 -0.00067886 0.3232" />
-    <parent link="RB4" />
-    <child link="RB5" />
-    <axis xyz="0 0 1" />
-    <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100.0" lower="-0.80635" upper="5.40701" velocity="1.0" />
-  </joint>
-  <link name="RB6">
+  <link name="link1">
     <inertial>
-      <origin rpy="0 0 0" xyz="-0.00092265 0.000094391 -0.012705" />
-      <mass value="0.065037" />
-      <inertia ixx="2.1144e-05" ixy="-2.2803e-08" ixz="2.5415e-08" iyy="1.8109e-05" iyz="1.0256e-08" izz="3.19e-05" />
+      <origin rpy="0 0 0" xyz="-0.012900000000 0.000100000000 -0.029800000000" />
+      <mass value="1.598" />
+      <inertia ixx="0.001731620100" ixy="-0.000020108420" ixz="0.000600739160" iyy="0.003182948900" iyz="0.000001849960" izz="0.002567751840" />
     </inertial>
-    <visual name="RB6_flange">
-      <origin rpy="-1.570796601475 -0.01666445453052 1.640269535882" xyz="0.04967984553374 0.003457288568515 -0.1135454559898" />
+    <visual name="link1_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/RB6_flange.STL" />
+        <mesh filename="package://robot_description/meshes/rml63/link1_housing.STL" />
+      </geometry>
+      <material name="arm_housing" />
+    </visual>
+    <visual name="link1_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link1_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="link1_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link1_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+  </link>
+  <joint name="joint1" type="revolute">
+    <origin rpy="0 0 0" xyz="0 0 0.1625" />
+    <parent link="rml63_base_nominal" />
+    <child link="link1" />
+    <axis xyz="0 0 1" />
+    <dynamics damping="8.0" friction="2.0" />
+    <limit effort="60" lower="-3.106" upper="3.106" velocity="3.14" />
+  </joint>
+  <link name="link2">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.109800000000 0.000100000000 -0.067200000000" />
+      <mass value="2.990" />
+      <inertia ixx="0.003225796500" ixy="0.000015046200" ixz="0.004015342600" iyy="0.053203165800" iyz="-0.000007484800" izz="0.052402495500" />
+    </inertial>
+    <visual name="link2_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link2_housing.STL" />
+      </geometry>
+      <material name="arm_housing" />
+    </visual>
+    <visual name="link2_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link2_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="link2_shell">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link2_shell.STL" />
+      </geometry>
+      <material name="arm_shell" />
+    </visual>
+    <visual name="link2_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link2_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+  </link>
+  <joint name="joint2" type="revolute">
+    <origin rpy="1.5707963267948966 -1.5707963267948966 3.141592653589793" xyz="-0.086 0 0" />
+    <parent link="link1" />
+    <child link="link2" />
+    <axis xyz="0 0 1" />
+    <dynamics damping="8.0" friction="2.0" />
+    <limit effort="60" lower="-3.106" upper="3.106" velocity="3.14" />
+  </joint>
+  <link name="link3">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.014400000000 -0.005600000000 -0.029400000000" />
+      <mass value="1.357" />
+      <inertia ixx="0.001901215960" ixy="0.000399421520" ixz="-0.000575530520" iyy="0.002629556960" iyz="0.000227171480" izz="0.002131288960" />
+    </inertial>
+    <visual name="link3_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link3_housing.STL" />
+      </geometry>
+      <material name="arm_housing" />
+    </visual>
+    <visual name="link3_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link3_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="link3_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link3_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+  </link>
+  <joint name="joint3" type="revolute">
+    <origin rpy="0 0 1.5707963267948966" xyz="0.38 0 0" />
+    <parent link="link2" />
+    <child link="link3" />
+    <axis xyz="0 0 1" />
+    <dynamics damping="8.0" friction="2.0" />
+    <limit effort="30" lower="-3.106" upper="2.5307" velocity="3.14" />
+  </joint>
+  <link name="link4">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000100000000 -0.023000000000 -0.236200000000" />
+      <mass value="1.864" />
+      <inertia ixx="0.023372943840" ixy="0.000000032200" ixz="-0.000008245320" iyy="0.021967378200" iyz="0.005496283400" izz="0.002695809360" />
+    </inertial>
+    <visual name="link4_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link4_housing.STL" />
+      </geometry>
+      <material name="arm_housing" />
+    </visual>
+    <visual name="link4_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link4_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="link4_shell">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link4_shell.STL" />
+      </geometry>
+      <material name="arm_shell" />
+    </visual>
+    <visual name="link4_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link4_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+  </link>
+  <joint name="joint4" type="revolute">
+    <origin rpy="1.5707963267948966 0 0" xyz="0.069 -0.405 0" />
+    <parent link="link3" />
+    <child link="link4" />
+    <axis xyz="0 0 1" />
+    <dynamics damping="8.0" friction="2.0" />
+    <limit effort="30" lower="-3.106" upper="3.106" velocity="3.14" />
+  </joint>
+  <link name="link5">
+    <inertial>
+      <origin rpy="0 0 0" xyz="0.000100000000 0.032600000000 -0.015200000000" />
+      <mass value="1.023" />
+      <inertia ixx="0.001975881600" ixy="0.000002315980" ixz="-0.000001523260" iyy="0.000771821850" iyz="-0.000506580960" izz="0.001658222290" />
+    </inertial>
+    <visual name="link5_housing">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link5_housing.STL" />
+      </geometry>
+      <material name="arm_housing" />
+    </visual>
+    <visual name="link5_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link5_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="link5_shell">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link5_shell.STL" />
+      </geometry>
+      <material name="arm_shell" />
+    </visual>
+    <visual name="link5_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link5_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+  </link>
+  <joint name="joint5" type="revolute">
+    <origin rpy="1.5707963267948966 0 3.141592653589793" xyz="0 0 0" />
+    <parent link="link4" />
+    <child link="link5" />
+    <axis xyz="0 0 1" />
+    <dynamics damping="8.0" friction="2.0" />
+    <limit effort="10" lower="-3.106" upper="3.106" velocity="3.14" />
+  </joint>
+  <link name="link6">
+    <inertial>
+      <origin rpy="0 0 0" xyz="-0.000506000000 0.000255000000 -0.010801000000" />
+      <mass value="0.107" />
+      <inertia ixx="0.000038428251" ixy="-0.000003149806" ixz="-0.000000114212" iyy="0.000034909813" iyz="0.000000093295" izz="0.000060315646" />
+    </inertial>
+    <visual name="link6_flange">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/rml63/link6_flange.STL" />
       </geometry>
       <material name="arm_flange" />
     </visual>
-    <visual name="RB6_seal">
-      <origin rpy="-1.570796601475 -0.01666445453052 1.640269535882" xyz="0.04967984553374 0.003457288568515 -0.1135454559898" />
+    <visual name="link6_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/RB6_seal.STL" />
+        <mesh filename="package://robot_description/meshes/rml63/link6_seal.STL" />
       </geometry>
       <material name="arm_seal" />
     </visual>
-    <visual name="RB6_trim">
-      <origin rpy="-1.570796601475 -0.01666445453052 1.640269535882" xyz="0.04967984553374 0.003457288568515 -0.1135454559898" />
+    <visual name="link6_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/RB6_trim.STL" />
+        <mesh filename="package://robot_description/meshes/rml63/link6_trim.STL" />
       </geometry>
       <material name="arm_trim" />
     </visual>
   </link>
-  <joint name="J-RB6" type="revolute">
-    <origin rpy="-1.570800283181 1.501323122284 -3.124932145901" xyz="0.001891779551339 -0.1135297091167 0.0497999677756" />
-    <parent link="RB5" />
-    <child link="RB6" />
+  <joint name="joint6" type="revolute">
+    <origin rpy="1.5707963267948966 0 3.141592653589793" xyz="0 0.1151 0" />
+    <parent link="link5" />
+    <child link="link6" />
     <axis xyz="0 0 1" />
     <dynamics damping="8.0" friction="2.0" />
-    <limit effort="100" lower="-3.14" upper="3.14" velocity="1" />
+    <limit effort="10" lower="-6.28" upper="6.28" velocity="3.14" />
   </joint>
   <link name="tool0" />
-  <joint name="RB6_to_tool0" type="fixed">
-    <parent link="RB6" />
+  <joint name="link6_to_tool0" type="fixed">
+    <parent link="link6" />
     <child link="tool0" />
     <origin rpy="0 0 0" xyz="0 0 0" />
   </joint>
-  <joint name="tool0_to_binding_gun" type="fixed">
+  <link name="d435i_mount_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://robot_description/meshes/D435i_mount.STL" />
+      </geometry>
+      <material name="mount_metal">
+        <color rgba="0.35 0.39 0.43 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="tool0_to_d435i_mount" type="fixed">
     <parent link="tool0" />
+    <child link="d435i_mount_link" />
+    <origin rpy="0.00000054336324 -0.000178680234 3.141592653589793" xyz="0 0 0.000557752463118" />
+  </joint>
+  <link name="d435i_body_link">
+    <visual>
+      <geometry>
+        <mesh filename="package://robot_description/meshes/D435i.STL" />
+      </geometry>
+      <material name="d435i_housing">
+        <color rgba="0.90 0.93 0.96 1" />
+      </material>
+    </visual>
+  </link>
+  <joint name="d435i_mount_to_body" type="fixed">
+    <parent link="d435i_mount_link" />
+    <child link="d435i_body_link" />
+    <origin rpy="-1.57383826032 -1.57061764572 0.003040935406" xyz="0.000241927617 0.135981734589 0.019611878812" />
+  </joint>
+  <joint name="mount_to_binding_gun" type="fixed">
+    <parent link="d435i_mount_link" />
     <child link="binding_gun_link" />
     <origin rpy="0.003041933524816 1.57061764572 -3.138551718184" xyz="0.04007196435033 0.01113135543756 0.3028247176039" />
   </joint>
@@ -665,36 +1139,6 @@
     <child link="binding_jaw_center_link" />
     <origin rpy="0 0 0" xyz="0 0 -0.025" />
   </joint>
-  <link name="d435i_mount_link">
-    <visual>
-      <geometry>
-        <mesh filename="package://robot_description/meshes/D435i_mount.STL" />
-      </geometry>
-      <material name="mount_metal">
-        <color rgba="0.35 0.39 0.43 1" />
-      </material>
-    </visual>
-  </link>
-  <joint name="RB6_to_d435i_mount" type="fixed">
-    <parent link="RB6" />
-    <child link="d435i_mount_link" />
-    <origin rpy="0 0 0" xyz="0 0 0" />
-  </joint>
-  <link name="d435i_body_link">
-    <visual>
-      <geometry>
-        <mesh filename="package://robot_description/meshes/D435i.STL" />
-      </geometry>
-      <material name="d435i_housing">
-        <color rgba="0.90 0.93 0.96 1" />
-      </material>
-    </visual>
-  </link>
-  <joint name="d435i_mount_to_body" type="fixed">
-    <parent link="d435i_mount_link" />
-    <child link="d435i_body_link" />
-    <origin rpy="-1.57383826032 -1.57061764572 0.003040935406" xyz="0.000241927617 0.135981734589 0.019611878812" />
-  </joint>
   <link name="laser_link">
     <inertial>
       <origin rpy="0 0 0" xyz="0 0 -0.0225" />
@@ -761,27 +1205,27 @@
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB1">
+  <gazebo reference="link1">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB2">
+  <gazebo reference="link2">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB3">
+  <gazebo reference="link3">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB4">
+  <gazebo reference="link4">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB5">
+  <gazebo reference="link5">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>
-  <gazebo reference="RB6">
+  <gazebo reference="link6">
     <gravity>false</gravity>
     <selfCollide>false</selfCollide>
   </gazebo>

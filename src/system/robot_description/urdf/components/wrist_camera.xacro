@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:macro name="wrist_camera" params="use_robot_collision">
-    <!-- STEP mounting plate and camera housing. The driver owns optical frames. -->
+    <!-- Shared STEP bracket and camera housing. The driver owns optical frames. -->
     <link name="d435i_mount_link">
       <xacro:measured_inertial key="d435i_mount_link"/>
       <visual>
@@ -33,10 +33,13 @@
         </collision>
       </xacro:if>
     </link>
-    <joint name="RB6_to_d435i_mount" type="fixed">
-      <parent link="RB6"/>
+    <joint name="tool0_to_d435i_mount" type="fixed">
+      <parent link="tool0"/>
       <child link="d435i_mount_link"/>
-      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <!-- Seat the common bracket on the official Link6 face. Remove
+           the STEP plane tilt and index the shared plate by three bolt
+           pitches per the physical flange and hook, without changing J6. -->
+      <origin xyz="0 0 0.000557752463118" rpy="0.00000054336324 -0.000178680234 3.141592653589793"/>
     </joint>
     <link name="d435i_body_link">
       <xacro:measured_inertial key="d435i_body_link"/>

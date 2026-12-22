@@ -219,8 +219,6 @@ def swept_frontier_block_reason(
                     f'range={measured:.3f} m, required={far:.3f} m')
     return None
 
-# pretrigger_scan_wait_v1
-
 
 def conservative_single_zero_ranges(ranges, angle_increment, range_min, range_max):
     """Infer only isolated zero bins for static-scene execution checks.
@@ -246,5 +244,3 @@ def conservative_single_zero_ranges(ranges, angle_increment, range_min, range_ma
         if range_min < estimate <= range_max:
             result[index] = estimate
     return result
-
-# isolated_zero_guard_v1

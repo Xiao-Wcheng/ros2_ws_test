@@ -1,15 +1,21 @@
+import math
+from pathlib import Path
+
 import pytest
+import yaml
 
 from rebar_coverage.arm_interlock import joints_within_home_tolerance
 
 
-HOME_NAMES = ('J-RB1', 'J-RB2', 'J-RB3', 'J-RB4', 'J-RB5', 'J-RB6')
-HOME_POSITIONS = (0.0, -0.824, 1.568, 0.0, 0.7, -1.5707963267948966)
+CONFIG = Path(__file__).resolve().parents[3] / 'system/robot_description/config/arm_home.yaml'
+HOME = yaml.safe_load(CONFIG.read_text(encoding='utf-8'))['arm_home_publisher']['ros__parameters']
+HOME_NAMES = tuple(HOME['joint_names'])
+HOME_POSITIONS = tuple(HOME['positions'])
 
 
 def test_home_check_accepts_reordered_joint_state_message():
-    names = ('J-RB6', 'J-RB5', 'J-RB2', 'J-RB1', 'J-RB4', 'J-RB3')
-    positions = (HOME_POSITIONS[5] - 0.02, 0.701, -0.823, 0.0, -0.001, 1.567)
+    names = ('joint6', 'joint5', 'joint2', 'joint1', 'joint4', 'joint3')
+    positions = tuple(HOME_POSITIONS[i] - 0.02 for i in (5, 4, 1, 0, 3, 2))
 
     assert joints_within_home_tolerance(
         names,
@@ -40,7 +46,8 @@ def test_home_check_rejects_missing_or_out_of_tolerance_joint():
 
 
 @pytest.mark.parametrize("value", [
-    0.0, -HOME_POSITIONS[5], HOME_POSITIONS[5] + 0.031, float("nan"), float("inf")
+    0.0, -HOME_POSITIONS[5], HOME_POSITIONS[5] + 0.031,
+    HOME_POSITIONS[5] + 2 * math.pi, float("nan"), float("inf"),
 ])
 def test_home_check_rejects_bad_wrist_feedback(value):
     assert not joints_within_home_tolerance(
@@ -69,6 +76,6 @@ def test_home_check_rejects_invalid_configuration():
 
 def test_conflicting_joint_values_fail_closed():
     assert not joints_within_home_tolerance(
-        ('J-RB1',) + HOME_NAMES, (2.0,) + HOME_POSITIONS,
+        ('joint1',) + HOME_NAMES, (2.0,) + HOME_POSITIONS,
         HOME_NAMES, HOME_POSITIONS, tolerance_rad=0.03,
     )

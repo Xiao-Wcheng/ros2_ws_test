@@ -3,9 +3,10 @@
 set -eo pipefail
 root=$(cd -- "$(dirname -- "$0")/.." && pwd)
 source /opt/ros/humble/setup.bash
-tmp=$(mktemp -d "${TMPDIR:-/tmp}/ros2-chassis-test.XXXXXXXX")
+tmp_base=$(cd -- "${TMPDIR:-/tmp}" && pwd -P)
+tmp=$(mktemp -d "$tmp_base/g-robot-offline.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
-export PIP_NO_INDEX=1 PYTHONDONTWRITEBYTECODE=1 ROS_LOG_DIR="$tmp/ros"
+export TMPDIR="$tmp" COLCON_LOG_PATH="$tmp/log" PIP_NO_INDEX=1 PYTHONDONTWRITEBYTECODE=1 ROS_LOG_DIR="$tmp/ros"
 cd "$tmp"
 bash "$root/tools/test_build_real.sh"
 colcon build --base-paths "$root/src/system/robot_interfaces" \
@@ -38,4 +39,4 @@ for number in [0, 1, 2**64 - 1]:
 round_trip(Bind.Response(accepted=True, detail='trigger only'))
 print('Chassis and binding interface serialization and executor imports passed')
 PY
-python3 -B -m pytest -p no:cacheprovider -q --tb=short -rs "$root/src"
+python3 -B -m pytest -p no:cacheprovider --basetemp="$tmp/pytest" -q --tb=short -rs "$root/src"

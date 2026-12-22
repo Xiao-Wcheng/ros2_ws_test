@@ -34,36 +34,45 @@ def joint(parent, name):
     return parent.find(f"joint[@name='{name}']")
 
 
-def test_first_axis_rotates_about_bores_without_moving_cad_at_zero():
+def test_first_axis_on_original_bore_with_iii_b_base_seated_on_plate():
     arm = macro('arm.xacro')
-    mount = joint(arm, 'J-RB1')
+    mount = joint(arm, 'base_to_rml63_nominal')
+    assert mount.get('type') == 'fixed'
     assert mount.find('parent').get('link') == 'base'
-    axis = mount.find('origin')
-    assert coords(axis, 'xyz') == (0.2205, 0, 0.0089126)
-    cad = arm.find("link[@name='RB1']/visual/origin")
-    j2 = joint(arm, 'J-RB2').find('origin')
-    assert dist(transform(axis, coords(cad, 'xyz')), (0.22147, 0.017529, 0.0089126)) < 1e-9
-    assert dist(transform(axis, coords(j2, 'xyz')), (0.308999, 0.046532, 0.0574996)) < 1e-9
-    bore = (-0.00097, -0.017529, -0.0154126)
-    assert dist(transform(cad, bore)[:2], (0, 0)) < 1e-9
-    assert coords(mount.find('origin'), 'rpy') == (0, 0, 0)
+    assert mount.find('child').get('link') == 'rml63_base_nominal'
+    base = mount.find('origin')
+    assert coords(base, 'xyz') == (0.2205, 0, -0.1142)
+    assert dist(transform(base, (1, 0, 0)), (-0.7795, 0, -0.1142)) < 1e-12
+    first = joint(arm, 'joint1')
+    assert first.find('parent').get('link') == 'rml63_base_nominal'
+    axis = first.find('origin')
+
+    def chassis(point):
+        return transform(base, transform(axis, point))
+
+    assert dist(chassis((0, 0, 0)), (0.2205, 0, 0.0483)) < 1e-12
+    second = joint(arm, 'joint2').find('origin')
+    assert dist(chassis(coords(second, 'xyz')), (0.3065, 0, 0.0483)) < 1e-12
 
 
 def test_wrist_visual_and_tool_flange():
     arm = macro('arm.xacro')
-    j6 = joint(arm, 'J-RB6')
+    j6 = joint(arm, 'joint6')
     assert j6.get('type') == 'revolute'
     assert coords(j6.find('axis'), 'xyz') == (0, 0, 1)
-    assert float(j6.find('limit').get('lower')) < 0 < float(j6.find('limit').get('upper'))
+    limit = ET.parse(URDF / 'robot.urdf').find("joint[@name='joint6']/limit")
+    assert float(limit.get('lower')) < 0 < float(limit.get('upper'))
     face = j6.find('origin')
     centre = coords(face, 'xyz')
-    assert dist(centre, (0.00189178, -0.11352971, 0.04979997)) < 1e-7
+    assert abs(dist(centre[:2], (0, 0)) - 0.1151) < 1e-12
+    assert abs(centre[2]) < 1e-12
     outward = tuple(x - y for x, y in zip(transform(face, (0, 0, 1)), centre))
-    assert dist(outward, (0.016664, -0.999861, 0)) < 1e-6
-    visual = arm.find("link[@name='RB6']/visual/origin")
-    tool = joint(arm, 'RB6_to_tool0').find('origin')
+    assert dist(outward, (0, 1, 0)) < 1e-6
+    visual = arm.find("link[@name='link6']/visual/origin")
+    tool = joint(arm, 'link6_to_tool0').find('origin')
+    # The official B mesh and tool0 share the same flange origin.
     for p in ((0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1)):
-        assert dist(transform(face, transform(visual, p)), p) < 1e-9
+        assert dist(transform(visual, p), p) < 1e-12
         assert dist(transform(tool, p), p) < 1e-9
 
 
@@ -73,19 +82,19 @@ def test_static_models_match_wrist_and_fixed_camera_branches():
     static = [ET.parse(URDF / name).getroot()
               for name in ('robot.urdf', 'robot_full_abs.urdf')]
     for src, name, parent, child in (
-        (arm, 'J-RB6', 'RB5', 'RB6'),
-        (arm, 'RB6_to_tool0', 'RB6', 'tool0'),
-        (gun, 'tool0_to_binding_gun', 'tool0', 'binding_gun_link'),
+        (arm, 'joint6', 'link5', 'link6'),
+        (arm, 'link6_to_tool0', 'link6', 'tool0'),
+        (gun, 'mount_to_binding_gun', 'd435i_mount_link', 'binding_gun_link'),
         (gun, 'binding_gun_to_tip', 'binding_gun_link', 'binding_tip_link'),
         (gun, 'binding_gun_to_jaw_center', 'binding_tip_link', 'binding_jaw_center_link'),
-        (camera, 'RB6_to_d435i_mount', 'RB6', 'd435i_mount_link'),
+        (camera, 'tool0_to_d435i_mount', 'tool0', 'd435i_mount_link'),
         (camera, 'd435i_mount_to_body', 'd435i_mount_link', 'd435i_body_link'),
     ):
         for model in (src, *static):
             item = joint(model, name)
             assert item.find('parent').get('link') == parent
             assert item.find('child').get('link') == child
-            assert item.get('type') == ('revolute' if name == 'J-RB6' else 'fixed')
+            assert item.get('type') == ('revolute' if name == 'joint6' else 'fixed')
             if child != 'binding_tip_link':
                 assert item.find('origin').attrib == joint(src, name).find('origin').attrib
     body = joint(camera, 'd435i_mount_to_body').find('origin')
@@ -94,7 +103,7 @@ def test_static_models_match_wrist_and_fixed_camera_branches():
 
 
 def test_split_mesh_and_camera_assets_exist_in_metres():
-    for name, count in (('RB5', 2914), ('RB6', 3389), ('D435i', None), ('D435i_mount', None)):
+    for name, count in (('rml63/link5', 4704), ('rml63/link6', 3410), ('D435i', None), ('D435i_mount', None)):
         data = (PACKAGE / 'meshes' / (name + '.STL')).read_bytes()
         triangles = struct.unpack_from('<I', data, 80)[0]
         assert triangles > 0 and len(data) == 84 + 50 * triangles
@@ -108,7 +117,7 @@ def test_split_mesh_and_camera_assets_exist_in_metres():
 def test_mod880_tip_and_plate_clearance():
     import numpy as np
     gun = macro('binding_gun.xacro')
-    mount = joint(gun, 'tool0_to_binding_gun').find('origin')
+    mount = joint(gun, 'mount_to_binding_gun').find('origin')
     main = ET.parse(URDF / 'robot.urdf.xacro')
     arg = main.find("{http://www.ros.org/wiki/xacro}arg[@name='binding_tip_xyz']")
     tip = coords(arg, 'default')
@@ -129,3 +138,28 @@ def test_mod880_tip_and_plate_clearance():
     np.testing.assert_allclose(normal, axis, atol=1e-8)
     clearance = np.dot(coords(mount, 'xyz'), axis) - vertices[:, 0].max() - 0.007831879
     assert abs(clearance - 0.020) < 1e-7
+
+
+def test_bracket_seats_on_official_flange_and_carries_both_accessories():
+    import numpy as np
+
+    robot = ET.parse(URDF / 'robot.urdf')
+    def vertices(path):
+        mesh = np.fromfile(PACKAGE / 'meshes' / path, offset=84, dtype='(3,)<f4,(3,3)<f4,<u2')
+        return np.unique(mesh['f1'].reshape(-1, 3), axis=0)
+
+    flange = vertices('rml63/link6.STL')
+    plate = vertices('D435i_mount.STL')
+    mount = joint(robot, 'tool0_to_d435i_mount')
+    assert mount.find('parent').get('link') == 'tool0'
+    assert mount.get('type') == 'fixed'
+    for child in ['d435i_body_link', 'binding_gun_link']:
+        item = robot.find(f"joint/child[@link='{child}']/..")
+        assert item.find('parent').get('link') == 'd435i_mount_link'
+        assert item.get('type') == 'fixed'
+    # Fit against all the seating-plane vertices, not just the bracket origin.
+    face = plate[plate[:, 2] < 0]
+    assert len(face) >= 300
+    z = np.array([transform(mount.find('origin'), v)[2] for v in face])
+    assert abs(flange[:, 2].max()) < 1e-6
+    assert np.max(abs(z - flange[:, 2].max())) < 1e-6

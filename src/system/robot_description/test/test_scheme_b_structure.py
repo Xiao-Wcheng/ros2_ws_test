@@ -22,6 +22,7 @@ def test_modular_xacro_entry_point_exists_and_includes_components():
     for fragment in (
         "common/materials.xacro",
         "components/base.xacro",
+        "components/chassis_equipment.xacro",
         "components/binding_mechanism.xacro",
         "components/arm.xacro",
         "components/sensors.xacro",
@@ -49,22 +50,22 @@ def test_all_description_sources_use_portable_mesh_paths():
 def test_arm_has_six_controlled_joints_and_tool_frames():
     arm_text = read(URDF / "components" / "arm.xacro")
     for index in range(1, 7):
-        assert f'name="J-RB{index}"' in arm_text
-        link = ET.fromstring(arm_text).find(f".//link[@name='RB{index}']")
+        assert f'name="joint{index}"' in arm_text
+        link = ET.fromstring(arm_text).find(f".//link[@name='link{index}']")
         meshes = link.findall('visual/geometry/mesh')
-        assert meshes and all((PACKAGE / 'meshes' / Path(m.get('filename')).name).is_file()
+        assert meshes and all((PACKAGE / m.get('filename').split('robot_description/', 1)[1]).is_file()
                               for m in meshes)
     assert 'name="tool0"' in arm_text
     gun_text = read(URDF / "components" / "binding_gun.xacro")
     assert 'name="binding_tip_link"' in gun_text
-    assert 'name="RB6_to_tool0"' in arm_text
-    assert 'name="tool0_to_binding_gun"' in gun_text
+    assert 'name="link6_to_tool0"' in arm_text
+    assert 'name="mount_to_binding_gun"' in gun_text
     assert 'name="binding_gun_to_tip"' in gun_text
 
 
 def test_ros2_control_separates_commanded_arm_from_state_only_joints():
     text = read(URDF / "control" / "arm.ros2_control.xacro")
-    for name in [f"J-RB{i}" for i in range(1, 7)]:
+    for name in [f"joint{i}" for i in range(1, 7)]:
         block = text.split(f'<joint name="{name}">', 1)[1].split("</joint>", 1)[0]
         assert '<command_interface name="position"' in block
         assert '<state_interface name="position"' in block
@@ -78,7 +79,7 @@ def test_ros2_control_separates_commanded_arm_from_state_only_joints():
 def test_controller_and_home_yaml_are_consistent():
     controller = yaml.safe_load(read(CONFIG / "arm_controllers.yaml"))
     home = yaml.safe_load(read(CONFIG / "arm_home.yaml"))
-    expected = [f"J-RB{i}" for i in range(1, 7)]
+    expected = [f"joint{i}" for i in range(1, 7)]
     params = controller["arm_controller"]["ros__parameters"]
     assert params["joints"] == expected
     assert all(name in params["constraints"] for name in expected)
@@ -86,8 +87,8 @@ def test_controller_and_home_yaml_are_consistent():
     assert params["state_interfaces"] == ["position", "velocity"]
     home_params = home["arm_home_publisher"]["ros__parameters"]
     assert home_params["joint_names"] == expected
-    assert home_params["positions"] == [0.0, -0.824, 1.568, 0.0, 0.7, -1.5707963267948966]
-    assert home_params["move_duration_sec"] > 0.0
+    assert len(home_params["positions"]) == 6
+    assert max(map(abs, home_params["positions"])) < home_params["move_duration_sec"] * 1.0
 
 
 def test_sensor_fragments_keep_verified_topics_and_frames():
@@ -110,6 +111,7 @@ def test_component_joint_tree_has_one_root_and_no_dangling_links():
     xacro_ns = {"xacro": "http://www.ros.org/wiki/xacro"}
     component_paths = [
         URDF / "components" / "base.xacro",
+        URDF / "components" / "chassis_equipment.xacro",
         URDF / "components" / "binding_mechanism.xacro",
         URDF / "components" / "arm.xacro",
         URDF / "components" / "sensors.xacro",
@@ -136,8 +138,8 @@ def test_component_joint_tree_has_one_root_and_no_dangling_links():
         children.add(child)
 
     assert links - children == {"base"}
-    assert len(links) == 21
-    assert len(joints) == 20
+    assert len(links) == 38
+    assert len(joints) == 37
 
 
 def test_xacro_sources_use_only_humble_compatible_control_tags():

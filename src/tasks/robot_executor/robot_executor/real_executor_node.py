@@ -44,9 +44,12 @@ class AxisOdometry:
     trigger opens one axis until a post-completion sample closes it. Errors and
     pause requests do not close an axis: the PLC can still be moving.
     """
-    def __init__(self):
+    def __init__(self, footprint):
+        x0, x1, y0, y1 = footprint
+        self.radius = math.hypot(max(abs(x0), abs(x1)), max(abs(y0), abs(y1)))
+        self.latest_stamp = self.stamp = None
         self.raw = None
-        self.stamp = None
+        self.raw_speed = None
         self.position = (0., 0.)
         self.active = None
         self.end_stamp = None
@@ -66,15 +69,23 @@ class AxisOdometry:
 
     def update(self, msg):
         stamp = stamp_seconds(msg.header.stamp)
-        if self.stamp is not None and stamp <= self.stamp:
+        # Invalid data still supersedes older packets, but cannot move the
+        # position or the timing baseline used to integrate the next sample.
+        if self.latest_stamp is not None and stamp <= self.latest_stamp:
             return None
+        self.latest_stamp = stamp
         if msg.header.frame_id != 'odom_lidar' or msg.child_frame_id != 'base_footprint':
             raise ValueError('Expected /odom_lidar in odom_lidar / base_footprint frames')
         p, q = msg.pose.pose.position, msg.pose.pose.orientation
-        if not all(math.isfinite(v) for v in (p.x, p.y, q.x, q.y, q.z, q.w)):
+        twist = msg.twist.twist
+        # Bound the speed anywhere on the configured planar footprint, even
+        # for pure rotation about a stationary base_footprint origin.
+        speed = math.hypot(twist.linear.x, twist.linear.y) + self.radius * abs(twist.angular.z)
+        if not all(math.isfinite(v) for v in (stamp, p.x, p.y, q.x, q.y, q.z, q.w,
+                                               speed, twist.angular.z)):
             raise ValueError('Non-finite lidar odometry')
-        norm = math.sqrt(q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w)
-        if norm < 1e-6:
+        norm = math.hypot(q.x, q.y, q.z, q.w)
+        if not math.isfinite(norm) or norm < 1e-6:
             raise ValueError('Invalid lidar odometry quaternion')
         x, y, z, w = (v / norm for v in (q.x, q.y, q.z, q.w))
         raw = (p.x, p.y, math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z)))
@@ -102,7 +113,7 @@ class AxisOdometry:
         v.z = a.x = a.y = a.z = 0.
         # Preserve raw uncertainty; the geometric constraint is not new sensor
         # evidence that would justify zero covariance.
-        self.raw, self.stamp = raw, stamp
+        self.raw, self.raw_speed, self.stamp = raw, speed, stamp
         return out
 
 
@@ -124,7 +135,7 @@ class RealExecutor(Node):
             positive_x_command=9, negative_x_command=8,
             min_scan_hits=20, min_direction_hits=3,
             require_full_scan_visibility=True,
-            pause_before_detour=False, bypass_direction='', 
+            pause_before_detour=False, bypass_direction='',
             stationary_scan_mode=False,
             allow_detour_past_endpoint=False,
         )
@@ -144,7 +155,7 @@ class RealExecutor(Node):
         self.detour_pub = self.create_publisher(Path, '/coverage_detour_path', latched)
         self.body_pub = self.create_publisher(PolygonStamped, '/robot_navigation/footprint', latched)
         self.body_outline_pub = self.create_publisher(PolygonStamped, '/robot_navigation/body_footprint', latched)
-        self.axis_odom = AxisOdometry()
+        self.axis_odom = AxisOdometry(self.cfg['footprint'])
         self.odom_pub = self.create_publisher(Odometry, '/odom', 10)
         self.odom_tf = TransformBroadcaster(self)
         self.create_subscription(LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data)
@@ -159,8 +170,10 @@ class RealExecutor(Node):
         self.create_service(Trigger, '/coverage_stop', self.stop_callback)
         self.state, self.reason = 'IDLE', 'Call /coverage_start when the chassis is ready.'
         self.scan = self.odom = self.controller = self.anchor = None
+        self.lidar_anchor_yaw = None
         self.scan_received = self.odom_received = 0.0
         self.scan_sequence = 0
+        self.last_scan_stamp = float('-inf')
         self.segment = self.awaiting = None
         self.commands = []
         self.motion_sent = self.motion_ack = self.motion_complete = False
@@ -228,9 +241,18 @@ class RealExecutor(Node):
                   else 'This segment motion trigger was not sent.')
         self.set_state('ERROR', reason + '; no further commands. ' + motion)
 
+    def clock_outlier(self, stamp):
+        # Do not let a corrupt future timestamp suppress all later samples.
+        return not math.isfinite(stamp) or stamp > self.get_clock().now().nanoseconds / 1e9 + 0.2
+
     def scan_callback(self, msg):
-        if self.scan is not None and stamp_seconds(msg.header.stamp) <= stamp_seconds(self.scan.header.stamp):
+        stamp = stamp_seconds(msg.header.stamp)
+        if self.clock_outlier(stamp):
+            self.scan = self.stationary_since = None
             return
+        if stamp <= self.last_scan_stamp:
+            return
+        self.last_scan_stamp = stamp
         checked_scan = deepcopy(msg)
         if self.cfg['require_full_scan_visibility']:
             checked_scan.ranges = conservative_single_zero_ranges(
@@ -238,20 +260,39 @@ class RealExecutor(Node):
         self.scan, self.scan_received = checked_scan, time.monotonic()
         self.scan_sequence += 1
 
-    def odom_callback(self, msg):
-        if self.odom is not None and stamp_seconds(msg.header.stamp) <= stamp_seconds(self.odom.header.stamp):
-            return
-        self.odom, self.odom_received = msg, time.monotonic()
+    def update_stationary_window(self, msg):
+        stamp, now = stamp_seconds(msg.header.stamp), time.monotonic()
+        timeout = self.cfg['sensor_timeout_s']
+        if (self.odom is None or now - self.odom_received > timeout
+                or stamp - stamp_seconds(self.odom.header.stamp) > timeout):
+            self.stationary_since = None
+        self.odom, self.odom_received = msg, now
+        v = msg.twist.twist.linear
+        speed = max(math.hypot(v.x, v.y), self.axis_odom.raw_speed)
+        drift = (angle_difference(self.axis_odom.raw[2], self.lidar_anchor_yaw)
+                 if self.lidar_anchor_yaw is not None else 0.)
+        if (not math.isfinite(speed) or speed > self.cfg['stationary_speed_m_s']
+                or abs(drift) > self.cfg['yaw_tolerance_rad']
+                or stamp <= self.after_scan_stamp
+                or (self.motion_sent and self.state != 'SETTLING')):
+            self.stationary_since = None
+        elif self.stationary_since is None:
+            self.stationary_since = (now, stamp)
 
     def lidar_odom_callback(self, msg):
         try:
+            if self.clock_outlier(stamp_seconds(msg.header.stamp)):
+                raise ValueError('Invalid lidar odometry timestamp')
             constrained = self.axis_odom.update(msg)
         except ValueError as error:
+            # A bad new sample invalidates the last stop check. Preserve the
+            # integration baseline and the outstanding PLC segment.
+            self.odom = self.stationary_since = None
             self.get_logger().warning(str(error))
             return  # Do not make stale/invalid sensor data appear fresh.
         if constrained is None:
             return
-        self.odom_callback(constrained)
+        self.update_stationary_window(constrained)
         self.odom_pub.publish(constrained)
         transform = TransformStamped()
         transform.header = constrained.header
@@ -325,8 +366,8 @@ class RealExecutor(Node):
         return self.frontier_block_reason(direction, distance) is None
 
     def frontier_block_reason(self, direction, distance):
-        # static_hit_check_v1: missing rays are not synthetic obstacles or free
-        # space. Static hit mode uses measured hits for the complete body sweep;
+        # Missing rays represent neither obstacles nor free space.
+        # Static hit mode uses measured hits for the complete body sweep;
         # sensor freshness, directional hit counts and PLC checks still apply.
         if not self.cfg['require_full_scan_visibility']:
             return None
@@ -348,7 +389,10 @@ class RealExecutor(Node):
         x, y, yaw = self.local_pose()
         if math.hypot(x-target[0], y-target[1]) > self.cfg['pose_tolerance_m']:
             raise ValueError(f'PLC completed but odometry differs from target: measured=({x:.3f},{y:.3f}), target={target}')
-        if abs(yaw) > self.cfg['yaw_tolerance_rad']:
+        if self.axis_odom.raw is None or self.lidar_anchor_yaw is None:
+            raise ValueError('Missing lidar heading reference')
+        drift = angle_difference(self.axis_odom.raw[2], self.lidar_anchor_yaw)
+        if max(abs(yaw), abs(drift)) > self.cfg['yaw_tolerance_rad']:
             raise ValueError('Chassis heading drift exceeds the configured tolerance')
 
     def start_callback(self, _request, response):
@@ -390,6 +434,10 @@ class RealExecutor(Node):
                 raise ValueError('Chassis moved during startup')
             c = self.cfg
             self.anchor = self.pose()
+            if not c['stationary_scan_mode']:
+                # The route remains in locked /odom; only the drift check uses
+                # the independent heading in /odom_lidar at task acceptance.
+                self.lidar_anchor_yaw = self.axis_odom.raw[2]
             steps = generate_serpentine_path(c['width_m'], c['length_m'], c['rebar_pitch_m'],
                                             c['lateral_step_rebars'], c['longitudinal_speed_m_s'],
                                             c['lateral_speed_m_s'], c['start_longitudinal_direction'])
@@ -497,8 +545,12 @@ class RealExecutor(Node):
         self.set_state('SETTLING', 'PLC completed; waiting for a new scan and stationary odometry')
 
     def stationary(self):
-        v = self.odom.twist.twist.linear
-        return math.hypot(v.x, v.y) <= self.cfg['stationary_speed_m_s']
+        # A single quiet sample followed by timer ticks is insufficient.
+        if self.odom is None or self.stationary_since is None:
+            return False
+        first_received, first_stamp = self.stationary_since
+        return min(self.odom_received - first_received,
+                   stamp_seconds(self.odom.header.stamp) - first_stamp) >= self.cfg['settle_time_s']
 
     def segment_block_reason(self, points):
         return self.motion_block_reason(points, self.segment.direction, self.segment.distance_m)
@@ -543,7 +595,7 @@ class RealExecutor(Node):
             if now > self.deadline:
                 self.fail(f'{self.state} timeout; uncertain command is never automatically retried')
                 return
-        # plc_segment_sensor_wait_v1: an issued segment cannot be interrupted.
+        # An issued segment cannot be interrupted.
         # Preserve its ACK/completion handshake through temporary sensor gaps;
         # deadlines still apply, and no next command can use stale data.
         if self.state == 'MOVING' or (self.state == 'SENDING' and self.motion_sent):
@@ -551,6 +603,7 @@ class RealExecutor(Node):
         if self.state == 'SETTLING':
             try:
                 self.sensors_ready()
+                self.scan_points()
             except ValueError as error:
                 self.stationary_since = None
                 self.set_state('SETTLING', 'PLC completed; waiting for sensor recovery: ' + str(error))
@@ -563,11 +616,6 @@ class RealExecutor(Node):
                     or stamp_seconds(self.odom.header.stamp) <= self.after_scan_stamp):
                 return
             if not self.stationary():
-                self.stationary_since = None
-                return
-            if self.stationary_since is None:
-                self.stationary_since = now
-            if now-self.stationary_since < self.cfg['settle_time_s']:
                 return
             self.verify_pose((self.segment.target_x_m, self.segment.target_y_m))
             self.controller.complete_segment()
@@ -585,6 +633,12 @@ class RealExecutor(Node):
                 self.controller.pause()
                 self.set_state('CANCELLED' if self.cancel_requested else 'PAUSED', 'No motion trigger sent; next segment withheld')
                 return
+            if not self.cfg['stationary_scan_mode']:
+                # Feedback can change while waiting for register ACKs.
+                self.verify_pose(self.controller.position)
+                if not self.stationary():
+                    self.set_state('BLOCKED', 'Waiting for stationary odometry before sending commands')
+                    return
             points = self.scan_points()
             reason = self.segment_block_reason(points)
             if reason:
@@ -709,7 +763,7 @@ class StationaryScanExecutor(RealExecutor):
         self.stationary_scan_pub = self.create_publisher(LaserScan, '/scan_stationary', 10)
         if self.cfg['stationary_scan_mode']:
             self.get_logger().warning(
-                'stationary_scan_v1: PLC completion + settled body-frame scans; '
+                'stationary_scan_mode: PLC completion + settled body-frame scans; '
                 '/odom/TF/path are nominal command bookkeeping, NOT measured position.')
 
     def set_state(self, state, reason):
@@ -723,7 +777,13 @@ class StationaryScanExecutor(RealExecutor):
     def scan_callback(self, msg):
         before = self.scan_sequence
         super().scan_callback(msg)
-        if not self.cfg['stationary_scan_mode'] or self.scan_sequence == before:
+        if not self.cfg['stationary_scan_mode']:
+            return
+        if self.scan is None:
+            self.quiet_scans.clear()
+            self.quiet_since = None
+            return
+        if self.scan_sequence == before:
             return
         # No in-motion scan enters the stationary evidence window.
         if (self.motion_sent and self.state != 'SETTLING') or (
@@ -857,7 +917,7 @@ class StationaryScanExecutor(RealExecutor):
         # Explicitly uncertain nominal bookkeeping, not a sensor covariance.
         for i in (0, 7, 14, 21, 28, 35):
             odom.pose.covariance[i] = odom.twist.covariance[i] = 1e6
-        self.odom_callback(odom)
+        self.odom, self.odom_received = odom, time.monotonic()
         self.odom_pub.publish(odom)
         tf = TransformStamped()
         tf.header, tf.child_frame_id = odom.header, 'base_footprint'
@@ -889,9 +949,3 @@ def main(args=None):
         node.destroy_node()
         if rclpy.ok():
             rclpy.shutdown()
-
-# pretrigger_scan_wait_v1
-
-# two_stage_positive_x_v1
-
-# isolated_zero_guard_v1

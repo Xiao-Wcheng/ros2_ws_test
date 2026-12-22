@@ -17,6 +17,8 @@ def generate_launch_description() -> LaunchDescription:
             description='Absolute slam_toolbox serialized map prefix.',
         ),
         DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('rviz_render', default_value='auto',
+                              choices=['auto', 'software', 'system']),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource([
                 PathJoinSubstitution([
@@ -38,6 +40,7 @@ def generate_launch_description() -> LaunchDescription:
                 'serialized_map': serialized_map,
                 'use_sim_time': 'true',
                 'rviz': use_rviz,
+                'rviz_render': LaunchConfiguration('rviz_render'),
             }.items(),
         ),
     ])

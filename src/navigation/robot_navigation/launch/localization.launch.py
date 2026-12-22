@@ -1,6 +1,7 @@
 """Launch slam_toolbox localization from a serialized pose graph."""
 
 from pathlib import Path
+import runpy
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
@@ -14,11 +15,14 @@ def generate_launch_description() -> LaunchDescription:
     share = Path(get_package_share_directory('robot_navigation'))
     use_sim_time = LaunchConfiguration('use_sim_time')
     use_rviz = LaunchConfiguration('rviz')
+    description = Path(get_package_share_directory('robot_description'))
+    viewer = runpy.run_path(str(description / 'launch/display.launch.py'))
     serialized_map = LaunchConfiguration('serialized_map')
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
         DeclareLaunchArgument('rviz', default_value='true'),
+        viewer['rviz_render_argument'](),
         DeclareLaunchArgument(
             'serialized_map',
             description=(
@@ -39,13 +43,9 @@ def generate_launch_description() -> LaunchDescription:
                 },
             ],
         ),
-        Node(
-            package='rviz2',
-            executable='rviz2',
-            name='robot_navigation_rviz',
-            output='screen',
+        viewer['rviz_action'](
+            share / 'rviz/robot_navigation.rviz', name='robot_navigation_rviz',
             condition=IfCondition(use_rviz),
-            arguments=['-d', str(share / 'rviz' / 'robot_navigation.rviz')],
             parameters=[{'use_sim_time': use_sim_time}],
         ),
     ])

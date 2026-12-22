@@ -2,10 +2,12 @@
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <xacro:macro name="binding_robot_base" params="use_robot_collision">
     <link name="base">
+      <!-- The original rigid-body inertia is split between base and the
+           fixed RML63III housing. Their combined inertia is unchanged. -->
       <inertial>
-        <origin xyz="-0.101814441609565 -0.0147465765968584 -0.038934403231032" rpy="0 0 0"/>
-        <mass value="16.5233376778751"/>
-        <inertia ixx="0.0596363586455178" ixy="6.4449189666695E-05" ixz="-8.92383955831356E-05" iyy="0.152485620365332" iyz="0.0015880136931959" izz="0.187825520354914"/>
+        <origin xyz="-0.1247874583567 -0.015804184048451 -0.036639766545703" rpy="0 0 0"/>
+        <mass value="15.4233376778751"/>
+        <inertia ixx="0.0573332060839672" ixy="0.00569631065168539" ixz="-0.0122733223737987" iyy="0.0281753074056529" iyz="0.00102356089235613" izz="0.0646108223315782"/>
       </inertial>
       <visual>
         <origin xyz="0 0 0" rpy="0 0 0"/>
@@ -25,12 +27,6 @@
           <origin xyz="-0.16465 -0.071 0.069" rpy="0 0 0"/>
           <geometry>
             <box size="0.2303 0.1922 0.1382"/>
-          </geometry>
-        </collision>
-        <collision name="base_pedestal">
-          <origin xyz="0.21675 0 -0.05855" rpy="0 0 0"/>
-          <geometry>
-            <box size="0.1147 0.1072 0.1115"/>
           </geometry>
         </collision>
         <collision name="base_deck">
@@ -216,12 +212,21 @@
         </geometry>
         <material name="cad_light_blue"/>
       </visual>
+      <visual name="bz_lun1_shaft">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_lun1_shaft.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="lun1_roller">
           <origin xyz="0 0 -0.03" rpy="0 0 0"/>
           <geometry>
             <cylinder radius="0.0301" length="0.0602"/>
           </geometry>
+        </collision>
+        <collision name="lun1_shaft">
+          <origin xyz="0 0 -0.01425" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0181" length="0.1427"/></geometry>
         </collision>
       </xacro:if>
     </link>
@@ -238,12 +243,21 @@
         </geometry>
         <material name="cad_light_blue"/>
       </visual>
+      <visual name="bz_lun2_shaft">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_lun2_shaft.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="lun2_roller">
           <origin xyz="0 0 -0.147" rpy="0 0 0"/>
           <geometry>
             <cylinder radius="0.0251" length="0.3002"/>
           </geometry>
+        </collision>
+        <collision name="lun2_shaft">
+          <origin xyz="0 0 -0.13125" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0221" length="0.3737"/></geometry>
         </collision>
       </xacro:if>
     </link>
@@ -260,12 +274,21 @@
         </geometry>
         <material name="cad_light_blue"/>
       </visual>
+      <visual name="bz_lun3_shaft">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_lun3_shaft.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="lun3_roller">
           <origin xyz="0 0 -0.03" rpy="0 0 0"/>
           <geometry>
             <cylinder radius="0.0301" length="0.0602"/>
           </geometry>
+        </collision>
+        <collision name="lun3_shaft">
+          <origin xyz="0 0 -0.01425" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0181" length="0.1427"/></geometry>
         </collision>
       </xacro:if>
     </link>
@@ -282,12 +305,21 @@
         </geometry>
         <material name="cad_light_blue"/>
       </visual>
+      <visual name="bz_lun4_shaft">
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><mesh filename="package://robot_description/meshes/chassis/bz_lun4_shaft.STL"/></geometry>
+        <material name="chassis_alloy"/>
+      </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="lun4_roller">
           <origin xyz="0 0 -0.147" rpy="0 0 0"/>
           <geometry>
             <cylinder radius="0.0251" length="0.3002"/>
           </geometry>
+        </collision>
+        <collision name="lun4_shaft">
+          <origin xyz="0 0 -0.13125" rpy="0 0 0"/>
+          <geometry><cylinder radius="0.0221" length="0.3737"/></geometry>
         </collision>
       </xacro:if>
     </link>

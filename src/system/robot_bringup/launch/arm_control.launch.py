@@ -1,19 +1,13 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, TimerAction
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
-from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     start_arm_home = LaunchConfiguration('start_arm_home')
-    home_config = PathJoinSubstitution([
-        FindPackageShare('robot_description'),
-        'config',
-        'arm_home.yaml',
-    ])
 
     joint_state_broadcaster = Node(
         package='controller_manager',
@@ -47,10 +41,7 @@ def generate_launch_description():
             package='robot_bringup',
             executable='arm_home.py',
             name='arm_home_publisher',
-            parameters=[
-                home_config,
-                {'use_sim_time': use_sim_time},
-            ],
+            parameters=[{'use_sim_time': use_sim_time}],
             output='screen',
         )],
     )

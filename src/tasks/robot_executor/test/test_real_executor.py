@@ -38,6 +38,13 @@ class PoseMessage:
                        orientation=NS(x=0., y=0., z=0., w=1.))
 
 
+class OdomMessage:
+    def __init__(self):
+        self.header = header()
+        self.pose = NS(pose=PoseMessage().pose, covariance=[0.] * 36)
+        self.twist = NS(covariance=[0.] * 36)
+
+
 class PathMessage:
     def __init__(self):
         self.header, self.poses = header(), []
@@ -131,7 +138,7 @@ def runtime(monkeypatch):
             'Point32': Message, 'PolygonStamped': PolygonMessage, 'PoseStamped': PoseMessage,
             'TransformStamped': TransformMessage},
         'tf2_ros': {'TransformBroadcaster': lambda node: NS(sendTransform=lambda tf: None)},
-        'nav_msgs': {}, 'nav_msgs.msg': {'Odometry': object, 'Path': PathMessage},
+        'nav_msgs': {}, 'nav_msgs.msg': {'Odometry': OdomMessage, 'Path': PathMessage},
         'sensor_msgs': {}, 'sensor_msgs.msg': {'LaserScan': object},
         'std_msgs': {}, 'std_msgs.msg': {'String': Message},
         'std_srvs': {}, 'std_srvs.srv': {'Trigger': NS(Request=Message)},
@@ -144,29 +151,30 @@ def runtime(monkeypatch):
         '_real_executor_test', package / 'robot_executor/real_executor_node.py')
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    clock = NS(now=100.)
+    clock = NS(now=99.5)
     monkeypatch.setattr(module, 'time', NS(monotonic=lambda: clock.now))
-    node = module.RealExecutor()
+    node = module.StationaryScanExecutor()
     node.test_clock = clock
     refresh(node)
+    refresh(node, .5)
     return node
 
 
-def refresh(node, advance=0., y=0.):
+def refresh(node, advance=0., y=0., **motion):
     node.test_clock.now += advance
     node.ros_now = node.test_clock.now
     node.scan_callback(NS(header=header('laser_link', node.ros_now),
                          angle_min=-math.pi, angle_increment=math.pi / 180.,
                          range_min=0.1, range_max=10., ranges=[5.] * 361))
-    lidar_odom(node, 0., y)
+    lidar_odom(node, 0., y, **motion)
 
 
-def lidar_odom(node, x, y):
+def lidar_odom(node, x, y, *, vx=0., vy=0., yaw=0., wz=0., at=None):
     node.lidar_odom_callback(NS(
-        header=header('odom_lidar', node.ros_now), child_frame_id='base_footprint',
+        header=header('odom_lidar', node.ros_now if at is None else at), child_frame_id='base_footprint',
         pose=NS(pose=NS(position=NS(x=x, y=y, z=0.),
-                        orientation=NS(x=0., y=0., z=0., w=1.))),
-        twist=NS(twist=NS(linear=NS(), angular=NS()))))
+                        orientation=NS(x=0., y=0., z=math.sin(yaw/2.), w=math.cos(yaw/2.)))),
+        twist=NS(twist=NS(linear=NS(x=vx, y=vy, z=0.), angular=NS(x=0., y=0., z=wz)))))
 
 
 def start(node):
@@ -212,9 +220,150 @@ def finish_segment(node):
     node.tick()
 
 
+def test_scan_only_display_uses_nominal_pose_and_discards_future_scans(runtime):
+    runtime.cfg['stationary_scan_mode'] = True
+    for _ in range(3):
+        refresh(runtime, .25)
+    runtime.tick()
+    assert runtime.stationary()
+    assert runtime.odom_pub.messages[-1].pose.covariance[0] == 1e6
+    assert len(runtime.stationary_scan_pub.messages) == 1
+    runtime.scan_callback(NS(header=header('laser_link', 10000.)))
+    assert not runtime.stationary()
+    assert published(runtime) == []
+
+
 def test_startup_never_sends_motion(runtime):
     runtime.tick()
     assert published(runtime) == []
+
+
+def test_startup_checks_raw_planar_speed_even_when_published_axis_is_locked(runtime):
+    refresh(runtime, .1, vx=.015, vy=-.015)
+    v = runtime.odom_pub.messages[-1].twist.twist.linear
+    assert (v.x, v.y) == (0., 0.)
+    assert not runtime.start_callback(None, NS()).success
+    assert runtime.state == 'IDLE'
+    assert published(runtime) == []
+
+
+@pytest.mark.parametrize('bad', [
+    {'vx': math.nan}, {'vy': math.inf}, {'wz': -math.inf}, {'yaw': math.nan},
+])
+def test_invalid_raw_feedback_blocks_use_of_previous_stationary_sample(runtime, bad):
+    refresh(runtime, .1, **bad)
+    assert len(runtime.odom_pub.messages) == 2
+    assert not runtime.start_callback(None, NS()).success
+    refresh(runtime, .1)
+    assert not runtime.start_callback(None, NS()).success
+    refresh(runtime, .5)
+    start(runtime)
+
+
+def test_raw_yaw_uses_wrapped_task_anchor_and_preserves_locked_route(runtime):
+    refresh(runtime, .1, yaw=math.pi-.02)
+    start(runtime)
+    refresh(runtime, .1, yaw=-math.pi+.02)
+    runtime.verify_pose((0., 0.))
+    end = runtime.route_pub.messages[-1].poses[-1].pose.position
+    assert (end.x, end.y) == pytest.approx((0., 1.5))
+    refresh(runtime, .1, yaw=-math.pi+.12)
+    assert runtime.odom_pub.messages[-1].pose.pose.orientation.w == 1.
+    runtime.tick()
+    assert runtime.state == 'BLOCKED'
+    assert published(runtime) == []
+
+
+@pytest.mark.parametrize('motion', [{'vx': .03}, {'yaw': .15}, {'yaw': .04, 'wz': .4}])
+def test_changed_feedback_after_register_acks_withholds_trigger(runtime, motion):
+    start(runtime)
+    runtime.tick()
+    for command in (12, 14):
+        runtime.tick()
+        ack(runtime, command)
+    refresh(runtime, .1, **motion)
+    runtime.tick()
+    assert runtime.state == 'BLOCKED'
+    assert published(runtime) == [(12, 1500.), (14, 50.)]
+    refresh(runtime, .1)
+    runtime.tick()
+    assert published(runtime) == [(12, 1500.), (14, 50.)]
+    refresh(runtime, .5)
+    runtime.tick()
+    assert published(runtime) == [(12, 1500.), (14, 50.), (10, 0.)]
+
+
+def test_rotating_chassis_cannot_start_until_multiple_fresh_quiet_samples(runtime):
+    refresh(runtime, .1, wz=.4)
+    assert not runtime.start_callback(None, NS()).success
+    refresh(runtime, .1)
+    assert not runtime.start_callback(None, NS()).success
+    refresh(runtime, .5)
+    start(runtime)
+
+
+@pytest.mark.parametrize('source', ['scan', 'odom'])
+def test_clock_outlier_does_not_poison_future_sensor_samples(runtime, source):
+    if source == 'scan':
+        runtime.scan_callback(NS(header=header('laser_link', 10000.)))
+    else:
+        lidar_odom(runtime, 0., 0., at=10000.)
+    assert not runtime.start_callback(None, NS()).success
+    refresh(runtime, .1)
+    refresh(runtime, .5)
+    start(runtime)
+
+
+def test_bad_newer_odometry_rejects_late_sample_without_resetting_travel(runtime):
+    dispatch(runtime)
+    ack(runtime, 10)
+    refresh(runtime, .2, y=.2, vx=math.nan)
+    lidar_odom(runtime, 0., .1, at=100.1)
+    assert runtime.odom is None
+    refresh(runtime, .1, y=.3)
+    assert runtime.axis_odom.position == pytest.approx((0., .3))
+    assert runtime.state == 'MOVING'
+
+
+def test_missing_scan_returns_cannot_finish_last_segment(runtime):
+    dispatch(runtime)
+    ack(runtime, 10)
+    refresh(runtime, .1, y=1.5)
+    complete(runtime)
+    for _ in range(2):
+        refresh(runtime, .5, y=1.5)
+        runtime.scan.ranges = [math.nan] * 361
+        runtime.tick()
+    assert runtime.state == 'SETTLING'
+    assert not runtime.controller.completed
+    for _ in range(2):
+        refresh(runtime, .5, y=1.5)
+        runtime.tick()
+    assert runtime.state == 'COMPLETED'
+
+
+def test_settling_needs_multiple_samples_and_restarts_on_cross_axis_motion(runtime):
+    dispatch(runtime)
+    ack(runtime, 10)
+    refresh(runtime, .1, y=1.5)
+    complete(runtime)
+    refresh(runtime, .1, y=1.5)
+    runtime.tick()
+    # Repeated timer ticks on a single quiet sample cannot certify a stop.
+    runtime.test_clock.now += .5
+    runtime.ros_now = runtime.test_clock.now
+    runtime.tick()
+    assert runtime.state == 'SETTLING'
+    # A moving sample between timer ticks must break the quiet interval too.
+    refresh(runtime, .05, y=1.5, vx=.03)
+    refresh(runtime, .05, y=1.5)
+    runtime.tick()
+    assert runtime.state == 'SETTLING'
+    assert runtime.controller.position == (0., 0.)
+    refresh(runtime, .5, y=1.5)
+    runtime.tick()
+    assert runtime.state == 'COMPLETED'
+    assert runtime.controller.position == pytest.approx((0., 1.5))
 
 
 def test_pause_and_cancel_while_idle_do_not_poison_the_next_start(runtime):
@@ -425,6 +574,8 @@ def test_old_ready_future_cannot_start_a_new_attempt(runtime):
     refresh(node, advance=4.)
     node.tick()
     assert node.state == 'IDLE'
+    assert not node.start_callback(None, NS()).success
+    refresh(node, .5)
     assert node.start_callback(None, NS()).success
     second = node.ready_client.futures[-1]
     first.finish()

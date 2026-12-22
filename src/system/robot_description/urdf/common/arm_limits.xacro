@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- Official Humble Xacro bounds. Feedback uses unrounded controller
+       angles and never loads a command interface. -->
+  <xacro:property name="arm_profile" value="$(arg arm_joint_profile)"/>
+  <xacro:property name="arm_physics" value="$(arg arm_physics)"/>
+  <xacro:unless value="${arm_profile in ('controller', 'simulation')}">
+    ${xacro.fatal('arm_joint_profile must be simulation or controller')}
+  </xacro:unless>
+  <xacro:if value="${arm_profile == 'controller'}">
+    <xacro:if value="$(arg use_arm_control)">
+      ${xacro.fatal('Controller angle range is for read-only feedback')}
+    </xacro:if>
+    <xacro:if value="$(arg arm_physics)">
+      ${xacro.fatal('Physics diagnostics use simulation limits')}
+    </xacro:if>
+  </xacro:if>
+  <xacro:macro name="rml_limit" params="index">
+    <xacro:property name="feedback" value="${arm_profile == 'controller'}"/>
+    <xacro:property name="simulation_control" value="$(arg use_arm_control)"/>
+    <xacro:property name="speed" value="${1.0 if simulation_control or arm_physics else 3.14}"/>
+    <limit lower="${math.radians(-360 if index == 5 else -178) if feedback else (-6.28 if index == 5 else -3.106)}"
+           upper="${math.radians([178,178,145,178,178,360][index]) if feedback else [3.106,3.106,2.5307,3.106,3.106,6.28][index]}"
+           effort="${[60,60,30,30,10,10][index]}"
+           velocity="${math.radians(180 if index &lt; 2 else 225) if feedback else speed}"/>
+  </xacro:macro>
+</robot>

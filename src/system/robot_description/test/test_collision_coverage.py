@@ -12,18 +12,24 @@ NAMESPACE = '{http://www.ros.org/wiki/xacro}'
 FAMILIES = {
     'binding_gun': ['binding_gun_link'],
     'base': ['base', 'lun1', 'lun2', 'lun3', 'lun4'],
-    'binding_mechanism': ['DG1', 'qigang'],
-    'arm': ['RB1', 'RB2', 'RB3', 'RB4', 'RB5', 'RB6'],
+    'binding_mechanism': ['DG1', 'qigang', 'travel_flag_right'] + [
+        f'actuator_{side}_{end}_{part}' for side in ('left', 'right')
+        for end in ('front', 'rear') for part in ('body', 'rod')],
+    'chassis_equipment': ['bz_platform', 'bz_pm_t45_positive_x_link',
+                          'bz_pm_t45_center_link', 'bz_pm_t45_negative_x_link',
+                          'bz_cx441_negative_y_link', 'bz_cx441_inner_positive_y_link',
+                          'bz_cx441_outer_positive_y_link'],
+    'arm': ['rml63_base_nominal', 'link1', 'link2', 'link3', 'link4', 'link5', 'link6'],
     'wrist_camera': ['d435i_mount_link', 'd435i_body_link'],
 }
 # These points sit in empty space between the two runners, above the
-# arm mount and on either side of the diagonal J2-to-J3 link, in metres.
+# arm mount and on either side of the J2-to-J3 link, in metres.
 CLEAR = {
     'base': [(0.2, 0, 0.1), (0.1, 0.12, -0.27)],
     'DG1': [(0.27, -0.1, -0.165)],
     'qigang': [(0.135, 0.24, 0.16)],
-    'RB2': [(-0.22, 0.02, 0.03), (0.02, 0.22, 0.03)],
-    'RB4': [(-0.03, 0, 0.30)],
+    'link2': [(0.1751248653, -0.1346524473, -0.081), (0.1346524473, 0.1751248653, -0.081)],
+    'link4': [(-0.0004080234, 0.0299972252, -0.02349)],
 }
 STL = np.dtype([('normal', '<f4', 3), ('vertices', '<f4', (3, 3)), ('attr', '<u2')])
 

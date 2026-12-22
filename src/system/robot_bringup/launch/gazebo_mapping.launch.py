@@ -17,6 +17,8 @@ def generate_launch_description() -> LaunchDescription:
         DeclareLaunchArgument('use_arm_control', default_value='true'),
         DeclareLaunchArgument('start_arm_home', default_value='true'),
         DeclareLaunchArgument('rviz', default_value='true'),
+        DeclareLaunchArgument('rviz_render', default_value='auto',
+                              choices=['auto', 'software', 'system']),
         DeclareLaunchArgument(
             'coverage_config',
             default_value=PathJoinSubstitution([
@@ -50,6 +52,7 @@ def generate_launch_description() -> LaunchDescription:
             launch_arguments={
                 'use_sim_time': 'true',
                 'rviz': use_rviz,
+                'rviz_render': LaunchConfiguration('rviz_render'),
             }.items(),
         ),
     ])

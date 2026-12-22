@@ -435,9 +435,3 @@ class SteppedMotionController:
                     f'{abs(delta):.3f} m correction blocked or unobserved. '
                     'Original endpoint not reached; do not reverse into the obstacle.')
         return self._wait('Waiting for a clear segment on the committed bypass side.')
-
-# two_stage_positive_x_v1
-
-# body_self_filter_v1
-
-# stationary_return_endpoint_v1

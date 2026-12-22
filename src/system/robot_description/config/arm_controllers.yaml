@@ -11,12 +11,12 @@ controller_manager:
 arm_controller:
   ros__parameters:
     joints:
-      - J-RB1
-      - J-RB2
-      - J-RB3
-      - J-RB4
-      - J-RB5
-      - J-RB6
+      - joint1
+      - joint2
+      - joint3
+      - joint4
+      - joint5
+      - joint6
     command_interfaces:
       - position
     state_interfaces:
@@ -29,9 +29,9 @@ arm_controller:
     constraints:
       stopped_velocity_tolerance: 0.05
       goal_time: 2.0
-      J-RB1: {trajectory: 0.10, goal: 0.05}
-      J-RB2: {trajectory: 0.10, goal: 0.05}
-      J-RB3: {trajectory: 0.10, goal: 0.05}
-      J-RB4: {trajectory: 0.10, goal: 0.05}
-      J-RB5: {trajectory: 0.10, goal: 0.05}
-      J-RB6: {trajectory: 0.10, goal: 0.05}
+      joint1: {trajectory: 0.10, goal: 0.05}
+      joint2: {trajectory: 0.10, goal: 0.05}
+      joint3: {trajectory: 0.10, goal: 0.05}
+      joint4: {trajectory: 0.10, goal: 0.05}
+      joint5: {trajectory: 0.10, goal: 0.05}
+      joint6: {trajectory: 0.10, goal: 0.05}

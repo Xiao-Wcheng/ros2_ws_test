@@ -54,20 +54,20 @@ def home_fk(robot):
     return frames
 
 
-def test_home_position_is_inside_bounded_cad_joints():
-    arm = ET.parse(URDF / 'components/arm.xacro')
+def test_home_position_is_inside_official_limits():
+    arm = model()
     for name, q in zip(HOME['joint_names'], HOME['positions']):
         joint = arm.find(f".//joint[@name='{name}']")
         assert joint.get('type') == 'revolute', name
         lo, hi = [float(joint.find('limit').get(k)) for k in ('lower', 'upper')]
-        assert lo <= q <= hi and lo <= 0 <= hi and hi-lo <= 2*math.pi, name
+        assert lo <= q <= hi and lo <= 0 <= hi and hi-lo <= (4 if name == 'joint6' else 2)*math.pi, name
 
 
 @pytest.mark.parametrize('control,collision', itertools.product(('false','true'),repeat=2))
 def test_variants(control, collision):
     robot = model(use_robot_collision=collision, use_arm_control=control)
     frames = home_fk(robot)
-    assert len(frames) == 21
+    assert len(frames) == 38
     assert bool(robot.findall('.//collision')) == (collision == 'true')
     assert bool(robot.findall('ros2_control')) == (control == 'true')
     if control == 'true':
@@ -75,9 +75,9 @@ def test_variants(control, collision):
                     if j.find('command_interface') is not None]
         assert controls == HOME['joint_names']
     np.testing.assert_allclose(frames['binding_tip_link'][:3, 3]*1000,
-                               [701.570, -18.705, 90.989], atol=0.002)
+                               [701.845, -19.047, 79.681], atol=0.002)
     np.testing.assert_allclose(frames['binding_jaw_center_link'][:3, 3]*1000,
-                               [702.274, -18.400, 115.977], atol=0.002)
+                               [702.545, -18.742, 104.669], atol=0.002)
     for mesh in robot.iter('mesh'):
         filename = mesh.get('filename')
         assert filename.startswith('package://robot_description/')
@@ -99,7 +99,7 @@ def test_display_home_yaml():
     load_home = runpy.run_path(str(PKG / 'launch/display.launch.py'))['display_zeros']
     zeros = load_home(PKG / 'config/arm_home.yaml')
     assert zeros == {f'zeros.{n}': v for n, v in zip(HOME['joint_names'], HOME['positions'])}
-    assert math.isclose(zeros['zeros.J-RB6'], -math.pi/2)
+    assert math.isclose(zeros['zeros.joint6'], -0.06947522778610349)
 
 
 @pytest.mark.parametrize('name,collision',[('robot.urdf','true'),('robot_full_abs.urdf','false')])
@@ -149,3 +149,19 @@ def test_display_each_color_has_its_own_visual_link():
                        and np.allclose(rendered[parent.get('name')] @ pose(v.find('origin')),
                                        original[link.get('name')] @ pose(visual.find('origin')))
                        for parent, v in owners)
+
+
+def test_photographed_bracket_index_is_independent_of_joint6_home():
+    frames = home_fk(model())
+    flange = np.linalg.inv(frames['link6'])
+    np.testing.assert_allclose(flange @ frames['tool0'], np.eye(4), atol=1e-12)
+    # The camera sits behind the printed plate. Rotating the whole wrist
+    # cannot compensate for the wrong bolt pattern index in flange coordinates.
+    for name, xyz_mm in [
+        ('d435i_body_link', [-0.238, -135.982, 20.170]),
+        ('binding_tip_link', [2.816, -11.131, 303.390]),
+        ('binding_jaw_center_link', [2.816, -11.131, 278.390]),
+    ]:
+        pose_in_flange = flange @ frames[name]
+        np.testing.assert_allclose(pose_in_flange[:3, 3] * 1000, xyz_mm, atol=0.002)
+    assert frames['d435i_body_link'][1, 3] > frames['link6'][1, 3]
