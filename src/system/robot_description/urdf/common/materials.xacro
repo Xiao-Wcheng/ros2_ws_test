@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
   <material name="cad_light_blue">
-    <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1"/>
+    <color rgba="0.392156863 0.490196078 0.580392157 1"/>
   </material>
   <material name="lidar_black">
     <color rgba="0.05 0.05 0.05 1.0"/>
@@ -9,13 +9,17 @@
   <material name="imu_blue">
     <color rgba="0.10 0.25 0.80 1.0"/>
   </material>
-  <material name="arm_shell"><color rgba="0.960784314 0.952941176 0.925490196 1"/></material>
-  <material name="arm_housing"><color rgba="0.286274510 0.325490196 0.388235294 1"/></material>
-  <material name="arm_trim"><color rgba="1.000000000 0.650980392 0.235294118 1"/></material>
-  <material name="arm_flange"><color rgba="0.768627451 0.796078431 0.831372549 1"/></material>
-  <material name="arm_seal"><color rgba="0.137254902 0.200000000 0.282352941 1"/></material>
-  <material name="chassis_alloy"><color rgba="0.69 0.75 0.81 1"/></material>
-  <material name="chassis_drive"><color rgba="0.25 0.32 0.40 1"/></material>
-  <material name="chassis_belt"><color rgba="0.10 0.14 0.19 1"/></material>
-  <material name="chassis_sensor"><color rgba="0.98 0.58 0.15 1"/></material>
+  <material name="arm_shell"><color rgba="0.929411765 0.952941176 0.968627451 1"/></material>
+  <material name="arm_housing"><color rgba="0.207843137 0.286274510 0.380392157 1"/></material>
+  <material name="arm_trim"><color rgba="1.000000000 0.521568627 0.180392157 1"/></material>
+  <material name="arm_flange"><color rgba="0.674509804 0.749019608 0.819607843 1"/></material>
+  <material name="arm_seal"><color rgba="0.086274510 0.137254902 0.203921569 1"/></material>
+  <material name="chassis_alloy"><color rgba="0.674509804 0.749019608 0.819607843 1"/></material>
+  <material name="chassis_drive"><color rgba="0.207843137 0.286274510 0.380392157 1"/></material>
+  <material name="chassis_belt"><color rgba="0.086274510 0.137254902 0.203921569 1"/></material>
+  <material name="chassis_sensor"><color rgba="1.000000000 0.521568627 0.180392157 1"/></material>
+  <material name="chassis_glass"><color rgba="0.062745098 0.152941176 0.235294118 1"/></material>
+  <material name="chassis_back"><color rgba="0.380392157 0.462745098 0.541176471 1"/></material>
+  <material name="chassis_hub"><color rgba="0.458823529 0.552941176 0.643137255 1"/></material>
+  <material name="chassis_tire"><color rgba="0.086274510 0.137254902 0.203921569 1"/></material>
 </robot>

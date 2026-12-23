@@ -7,6 +7,18 @@ from typing import Iterable, Optional
 _VALID_DIRECTIONS = ('+X', '-X', '+Y', '-Y')
 
 
+def scan_is_usable(scan) -> bool:
+    """An invalid scan cannot renew the gate. Positive infinity is no return."""
+    return (
+        all(map(math.isfinite, (scan.angle_min, scan.angle_increment,
+                                scan.range_min, scan.range_max)))
+        and scan.angle_increment != 0.0
+        and 0.0 <= scan.range_min < scan.range_max
+        and any(r == math.inf or (r > 0.0 and scan.range_min <= r <= scan.range_max)
+                for r in scan.ranges)
+    )
+
+
 def nearest_directional_clearance_from_scan(
     *,
     ranges: Iterable[float],

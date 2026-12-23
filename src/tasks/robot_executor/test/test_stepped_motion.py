@@ -10,7 +10,7 @@ from robot_executor.stepped_motion import SteppedMotionController
 from robot_navigation.scan_geometry import swept_frontier_observed
 
 
-FOOTPRINT = FootprintBounds(-0.3379, 0.7447, -0.3325, 0.3325)
+FOOTPRINT = FootprintBounds(-0.3379, 0.7557, -0.3325, 0.3325)
 
 
 def route(direction='+Y', distance=1.5):

@@ -64,9 +64,10 @@ def test_gazebo_laser_is_full_360_degree_720_sample_scan():
 
 def test_navigation_ground_frame_is_separate_from_3d_model_root():
     text = (GAZEBO / 'launch/motion_bridge.launch.py').read_text(encoding='utf-8')
-    assert "'base_footprint'," in text
-    assert "'base'," in text
-    assert "'0', '0', '0.315'" in text
+    assert 'static_transform_publisher' not in text
+    source = (GAZEBO / 'scripts/gazebo_motion_bridge.py').read_text()
+    assert "self.base_frame = 'base_footprint'" in source
+    assert "body.child_frame_id = 'base'" in source
 
 
 def test_active_robot_has_no_world_fixed_joint_that_can_lock_the_chassis():

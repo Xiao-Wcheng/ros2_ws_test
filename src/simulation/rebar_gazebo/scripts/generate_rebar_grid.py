@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Generate the Gazebo Classic rebar field from one deterministic source."""
 
+from math import pi
 from pathlib import Path
 from typing import Iterable, Tuple
 
 
 FIELD_LENGTH = 5.0
-REBAR_WIDTH = 0.008
-REBAR_HEIGHT = 0.001
+REBAR_DIAMETER = 0.008
 REBAR_PITCH = 0.150
 GROUND_LENGTH = 7.0
 GROUND_THICKNESS = 0.020
@@ -112,58 +112,43 @@ def box_model(
 """
 
 
-def rebar_visual(
-    name: str,
-    pose: Tuple[float, float, float],
-    size: Tuple[float, float, float],
-) -> str:
-    """Return one visual-only rebar element inside the shared grid link."""
-    x, y, z = pose
+def rebar_visual(name: str, x: float, y: float, z: float, roll: float, pitch: float) -> str:
+    """Round bars, visual only. The motion bridge controls support height."""
     return f"""
         <visual name="{name}">
-          <pose>{_format_pose((x, y, z, 0.0, 0.0, 0.0))}</pose>
+          <pose>{x:.4f} {y:.4f} {z:.4f} {roll:.12f} {pitch:.12f} 0</pose>
           <geometry>
-            <box><size>{_format_size(size)}</size></box>
+            <cylinder><radius>{REBAR_DIAMETER/2}</radius><length>{FIELD_LENGTH}</length></cylinder>
           </geometry>
           <material>
-            <ambient>0.02 0.02 0.02 1</ambient>
-            <diffuse>0.02 0.02 0.02 1</diffuse>
+            <ambient>0.16 0.19 0.21 1</ambient>
+            <diffuse>0.27 0.31 0.35 1</diffuse>
+            <specular>0.35 0.38 0.4 1</specular>
           </material>
         </visual>
 """
 
 
 def build_rebar_grid_model() -> str:
-    """Build one static model containing all visual-only rebar lines."""
+    """Two touching layers with the longitudinal guide bars on top."""
     count = int(round(FIELD_LENGTH / REBAR_PITCH)) + 1
-    visuals = []
-
-    for index in range(count):
-        y = index * REBAR_PITCH
-        visuals.append(
-            rebar_visual(
-                f"rebar_x_{index:03d}",
-                (FIELD_LENGTH / 2.0, y, REBAR_HEIGHT / 2.0),
-                (FIELD_LENGTH, REBAR_WIDTH, REBAR_HEIGHT),
-            )
-        )
-
-    for index in range(count):
-        x = index * REBAR_PITCH
-        visuals.append(
-            rebar_visual(
-                f"rebar_y_{index:03d}",
-                (x, FIELD_LENGTH / 2.0, REBAR_HEIGHT * 1.5),
-                (REBAR_WIDTH, FIELD_LENGTH, REBAR_HEIGHT),
-            )
-        )
+    radius = REBAR_DIAMETER / 2
+    centre = FIELD_LENGTH / 2
+    visuals = [
+        rebar_visual(f"rebar_x_{i:03d}", centre, i*REBAR_PITCH, radius, 0.0, pi/2)
+        for i in range(count)
+    ]
+    visuals.extend(
+        rebar_visual(f"rebar_y_{i:03d}", i*REBAR_PITCH, centre, 3*radius, -pi/2, 0.0)
+        for i in range(count)
+    )
 
     return f"""
     <model name="rebar_grid">
       <static>true</static>
       <pose>0 0 0 0 0 0</pose>
       <link name="grid_link">
-        {''.join(visuals)}
+{''.join(visuals)}
       </link>
     </model>
 """
@@ -235,11 +220,11 @@ def build_world_xml() -> str:
       <direction>-0.5 0.5 -1</direction>
     </light>
 
-    {ground}
-    {build_rebar_grid_model()}
-    {''.join(obstacles)}
-    {''.join(boundaries)}
-    {state_plugin}
+{ground}
+{build_rebar_grid_model()}
+{''.join(obstacles)}
+{''.join(boundaries)}
+{state_plugin}
   </world>
 </sdf>
 """

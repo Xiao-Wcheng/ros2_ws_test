@@ -26,7 +26,7 @@ from robot_navigation.manager_core import Action, ManagerState, ObstacleManagerC
 
 PHYSICAL_FOOTPRINT = FootprintBounds(
     -0.4379,
-    0.8447,
+    0.8557,
     -0.4325,
     0.4325,
 )

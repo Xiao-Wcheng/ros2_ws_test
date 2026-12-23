@@ -1,0 +1,16 @@
+[Unit]
+Description=G-Robot Studio ROS 2 monitor
+ConditionPathExists=%h/G-Robot/src/system/robot_hmi/studio.sh
+
+[Service]
+Type=simple
+WorkingDirectory=%h/G-Robot/src/system/robot_hmi
+ExecStart=/bin/bash %h/G-Robot/src/system/robot_hmi/studio.sh
+Restart=on-failure
+RestartSec=4s
+KillSignal=SIGINT
+TimeoutStopSec=25s
+Environment=PYTHONDONTWRITEBYTECODE=1
+
+[Install]
+WantedBy=default.target

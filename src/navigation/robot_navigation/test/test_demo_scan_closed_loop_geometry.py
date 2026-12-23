@@ -16,7 +16,7 @@ from robot_navigation.scan_geometry import scan_to_base_rays
 LASER_X = -0.14
 LASER_Y = 0.0
 LASER_YAW = math.pi / 2.0
-PHYSICAL = FootprintBounds(-0.4379, 0.8447, -0.4325, 0.4325)
+PHYSICAL = FootprintBounds(-0.4379, 0.8557, -0.4325, 0.4325)
 PLANNING = PHYSICAL.expanded(0.20)
 # navigation_test_obstacle: world x=.375, y=2.20, size .45 x .20.
 # odom origin is world (.375, .300).

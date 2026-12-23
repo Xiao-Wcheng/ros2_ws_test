@@ -12,11 +12,11 @@ MESHES = ROOT / 'meshes/rml63'
 ARM = ET.parse(ROOT / 'urdf/components/arm.xacro').getroot()[0]
 MATERIALS = ET.parse(ROOT / 'urdf/common/materials.xacro')
 PALETTE = {
-    'arm_shell': 'f5f3ec',
-    'arm_housing': '495363',
-    'arm_trim': 'ffa63c',
-    'arm_flange': 'c4cbd4',
-    'arm_seal': '233348',
+    'arm_shell': 'edf3f7',
+    'arm_housing': '354961',
+    'arm_trim': 'ff852e',
+    'arm_flange': 'acbfd1',
+    'arm_seal': '162334',
 }
 
 

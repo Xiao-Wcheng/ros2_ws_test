@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="binding_robot">
+  <!-- Only Gazebo gets this plugin. The arm retains its own ros2_control interfaces. -->
+  <xacro:include filename="$(find robot_description)/urdf/robot.urdf.xacro"/>
+  <xacro:property name="support_mode" value="$(arg chassis_pose)"/>
+  <xacro:if value="${support_mode == 'joints'}">
+    <gazebo>
+      <plugin name="gazebo_ros_joint_pose_trajectory" filename="libgazebo_ros_joint_pose_trajectory.so">
+        <ros>
+          <namespace>/simulation</namespace>
+          <remapping>set_joint_trajectory:=chassis_trajectory</remapping>
+        </ros>
+        <update_rate>100</update_rate>
+      </plugin>
+    </gazebo>
+  </xacro:if>
+</robot>

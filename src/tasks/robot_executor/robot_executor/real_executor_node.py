@@ -126,7 +126,7 @@ class RealExecutor(Node):
             longitudinal_speed_m_s=0.05,
             lateral_speed_m_s=0.025, clearance_m=0.10,
             hidden_extent_m=0.30, max_lateral_offset_m=0.0,
-            footprint=[-0.3379, 0.7447, -0.3325, 0.3325],
+            footprint=[-0.3379, 0.7557, -0.3325, 0.3325],
             laser_x_m=-0.14, laser_y_m=0.0, laser_yaw_rad=math.pi,
             sensor_timeout_s=1.0, ack_timeout_s=3.0,
             motion_timeout_s=30.0, settle_timeout_s=8.0,

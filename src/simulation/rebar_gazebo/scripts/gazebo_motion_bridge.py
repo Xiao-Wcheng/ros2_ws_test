@@ -11,7 +11,8 @@ from robot_interfaces.msg import ChassisCommand
 from gazebo_msgs.srv import SetEntityState
 from geometry_msgs.msg import TransformStamped
 from nav_msgs.msg import Odometry
-from sensor_msgs.msg import LaserScan
+from sensor_msgs.msg import JointState, LaserScan
+from trajectory_msgs.msg import JointTrajectory, JointTrajectoryPoint
 from rclpy.qos import qos_profile_sensor_data
 from std_msgs.msg import Bool, String
 from std_srvs.srv import Trigger
@@ -20,7 +21,60 @@ from tf2_ros import TransformBroadcaster
 from chassis_scan_guard import (
     cardinal_clearances_from_scan,
     safety_hazard_with_hysteresis,
+    scan_is_usable,
 )
+
+
+# Default 8 mm grid and nominal BZ-00 wheel profile, in metres. The
+# longitudinal bar centre is 12 mm above the plate. The V flanks rise 5/27.
+SLOPE = 5 / 27
+FLANK_NORMAL = math.hypot(1, SLOPE)
+ROLL_RADIUS = 0.025 + 0.004 * SLOPE**2 / FLANK_NORMAL
+SEATED_Z = 0.012 + 0.2842 + 0.025 + 0.004 * FLANK_NORMAL
+FOOT_GAP = SEATED_Z - 0.28095 - 0.016
+STROKE = FOOT_GAP + 0.024
+RAIL_TOLERANCE = 1e-6  # metres, allow float32 rebar counts from the executor
+CHASSIS_JOINTS = ['J-lun1', 'J-lun2', 'J-lun3', 'J-lun4', 'J-DG1', 'J-qigang']
+
+
+def chassis_path(dx, dy, pitch, slide, extension, duration, transfer_held=False):
+    """Yield start, end and frame count per phase (relative X, Y, slide, rod)."""
+    origin, ticks = 0., 15
+    if transfer_held:
+        # Keep X + slide fixed on the planted feet until the wheels reach
+        # the first rail in the commanded direction, even when reversing.
+        end_slide = -math.copysign(pitch / 2, dx)
+        origin = slide - end_slide
+        ticks = max(1, round(duration * 30 * origin / dx / 4))
+        yield (0., 0., slide, STROKE), (origin, 0., end_slide, STROKE), 2 * ticks
+        slide = end_slide
+    start = (origin, 0., 0., 0.)
+    if extension:
+        yield (origin, 0., slide, extension), (origin, 0., slide, 0.), ticks
+    if slide:
+        yield (origin, 0., slide, 0.), start, ticks
+    if transfer_held and abs(dx - origin) <= RAIL_TOLERANCE:
+        return
+    if not dx:
+        yield start, (0., dy, 0., 0.), max(1, round(duration * 30))
+        return
+
+    # With the standard pitch each bar has one cycle. A partial detour or
+    # resumed command may cover less. Never exceed the URDF ±100 mm slide.
+    stride = min(pitch, 0.2)
+    cycles = max(1, math.ceil((abs(dx - origin) / stride) - 1e-6))
+    for i in range(cycles):
+        x = start[0]
+        end_x = dx if i == cycles - 1 else origin + math.copysign((i + 1) * stride, dx)
+        half = (end_x - x) / 2
+        ticks = max(1, round(duration * 30 * (end_x - x) / dx / 6))
+        for target, n in (
+            ((x, 0., half, 0.), 1), ((x, 0., half, STROKE), 1),
+            ((end_x, 0., -half, STROKE), 2),
+            ((end_x, 0., -half, 0.), 1), ((end_x, 0., 0., 0.), 1),
+        ):
+            yield start, target, n * ticks
+            start = target
 
 
 class GazeboMotionBridge(Node):
@@ -34,9 +88,9 @@ class GazeboMotionBridge(Node):
         self.base_frame = 'base_footprint'
 
         # 小车初始位姿，必须与 spawn_robot.launch.py 保持一致
-        self.initial_x = 0.375
+        self.initial_x = 0.3785
         self.initial_y = 0.30
-        self.initial_z = 0.315
+        self.initial_z = SEATED_Z
         self.initial_yaw = 0.0
 
         # 当前 Gazebo 中的小车位姿
@@ -44,6 +98,8 @@ class GazeboMotionBridge(Node):
         self.y = self.initial_y
         self.z = self.initial_z
         self.yaw = self.initial_yaw
+        self.slide = self.extension = 0.0
+        self.transfer_held = False
 
         # 默认纵移参数
         self.forward_distance_mm = 300.0
@@ -72,7 +128,7 @@ class GazeboMotionBridge(Node):
         self.laser_y_m = 0.0
         self.laser_yaw_rad = math.pi / 2.0
         self.footprint_x_min_m = -0.3379
-        self.footprint_x_max_m = 0.7447
+        self.footprint_x_max_m = 0.7557
         self.footprint_y_min_m = -0.3325
         self.footprint_y_max_m = 0.3325
         self.safety_stop_latched = False
@@ -101,6 +157,7 @@ class GazeboMotionBridge(Node):
 
         # 复位服务在默认回调组等待结果，客户端需要独立回调组处理响应。
         self.pose_timeout_s = 1.0
+        self.pose_confirmed = True
         self.pose_client_group = MutuallyExclusiveCallbackGroup()
         self.set_state_client = self.create_client(
             SetEntityState,
@@ -163,6 +220,10 @@ class GazeboMotionBridge(Node):
 
         # 广播 odom -> base 动态坐标变换
         self.tf_broadcaster = TransformBroadcaster(self)
+        self.chassis_pub = self.create_publisher(
+            JointState, '/simulation/chassis_joint_states', 1)
+        self.trajectory_pub = self.create_publisher(
+            JointTrajectory, '/simulation/chassis_trajectory', 1)
 
         # 无论小车是否运动，都以 30Hz 持续发布 odom 和 TF
         self.odom_timer = self.create_timer(
@@ -184,6 +245,8 @@ class GazeboMotionBridge(Node):
 
     def scan_callback(self, msg: LaserScan):
         """Cache one complete scan for the authoritative motion gate."""
+        if not scan_is_usable(msg):
+            return  # Keep the last valid scan and its original expiry.
         clearances = cardinal_clearances_from_scan(
             ranges=msg.ranges,
             angle_min=msg.angle_min,
@@ -400,7 +463,13 @@ class GazeboMotionBridge(Node):
         else:
             self.get_logger().warn(f'Unknown cmd: {cmd}')
 
+    def on_rail(self, x):
+        return abs(math.remainder(x - self.initial_x, self.rebar_pitch_mm / 1000)) <= RAIL_TOLERANCE
+
     def start_motion(self, dx, dy, speed):
+        if not all(map(math.isfinite, (dx, dy, speed))) or speed <= 0.:
+            self.get_logger().error('Rejected invalid motion distance or speed.')
+            return
         if dx > 0.0 and dy == 0.0:
             direction = '+X'
         elif dx < 0.0 and dy == 0.0:
@@ -413,6 +482,11 @@ class GazeboMotionBridge(Node):
             self.get_logger().error(
                 'Rejected non-cardinal motion request.'
             )
+            return
+
+        if self.transfer_held and (not dx or not self.on_rail(self.x + dx)):
+            self.get_logger().warn(
+                'Stopped between rails. Resume laterally to a rail or use /sim_reset.')
             return
 
         # Every new coverage or detour segment gets the same safety gate.
@@ -441,6 +515,14 @@ class GazeboMotionBridge(Node):
                 start_x = self.x
                 start_y = self.y
 
+                pitch = self.rebar_pitch_mm / 1000
+                # The bypass planner deliberately sends metric segments with
+                # fractional endpoints. Only rail-to-rail cycles have this lock.
+                grid_transfer = self.transfer_held or (
+                    dx != 0. and pitch <= .2 and self.on_rail(start_x) and self.on_rail(start_x + dx)
+                )
+                if grid_transfer:
+                    dx -= math.remainder(start_x - self.initial_x + dx, pitch)
                 distance = math.hypot(dx, dy)
                 if distance == 0.0 or self.stop_event.is_set():
                     return
@@ -448,51 +530,61 @@ class GazeboMotionBridge(Node):
                 vx, vy = dx / distance * speed, dy / distance * speed
                 rate_hz = 30.0
                 dt = 1.0 / rate_hz
-                steps = max(int(duration * rate_hz), 1)
+                path = chassis_path(dx, dy, pitch, self.slide, self.extension,
+                                    duration, self.transfer_held)
 
                 self.get_logger().info(
                     f'Start motion: dx={dx:.3f} m, '
                     f'dy={dy:.3f} m, '
-                    f'duration={duration:.2f} s, '
-                    f'steps={steps}'
+                    f'nominal duration={duration:.2f} s'
                 )
 
-                for i in range(steps + 1):
-                    # i=0 只检查起点，后续每个增量等待一个周期再检查。
-                    if i and self.stop_event.wait(dt):
-                        return
-                    # Final motion permission lives here: no increment is
-                    # applied until a fresh scan proves this direction safe.
-                    safe, reason, clearance = self.motion_is_safe(
-                        self.active_direction
-                    )
-                    if not safe:
-                        self.latch_safety_stop(
-                            self.active_direction, reason, clearance
+                for start, end, steps in path:
+                    for i in range(steps + 1):
+                        # i=0 只检查起点，后续每个增量等待一个周期再检查。
+                        if i and self.stop_event.wait(dt):
+                            return
+                        # Final motion permission lives here: no increment is
+                        # applied until a fresh scan proves this direction safe.
+                        safe, reason, clearance = self.motion_is_safe(
+                            self.active_direction
                         )
+                        if not safe:
+                            self.latch_safety_stop(
+                                self.active_direction, reason, clearance
+                            )
 
-                    # 收到 /sim_stop、/sim_reset 或安全互锁后立即退出
-                    if self.stop_event.is_set():
-                        self.get_logger().warn(
-                            'Motion stopped. '
-                            f'Current pose: x={self.x:.3f}, '
-                            f'y={self.y:.3f}'
-                        )
-                        return
+                        # 收到 /sim_stop、/sim_reset 或安全互锁后立即退出
+                        if self.stop_event.is_set():
+                            self.get_logger().warn(
+                                'Motion stopped. '
+                                f'Current pose: x={self.x:.3f}, '
+                                f'y={self.y:.3f}'
+                            )
+                            return
 
-                    if i == 0:
-                        continue
-                    ratio = i / steps
-                    next_x = start_x + dx * ratio
-                    next_y = start_y + dy * ratio
-                    if not self.set_gazebo_pose(next_x, next_y, self.z, self.yaw):
-                        self.get_logger().error(
-                            'Motion aborted: Gazebo did not confirm the requested pose.'
-                        )
-                        return
-                    with self.pose_lock:
-                        self.x, self.y = next_x, next_y
-                        self.current_vx, self.current_vy = vx, vy
+                        if i == 0:
+                            continue
+                        sample = end if i == steps else tuple(
+                            a + (b - a) * i / steps for a, b in zip(start, end))
+                        x, y, slide, extension = sample
+                        z = self.initial_z + max(0., extension - FOOT_GAP)
+                        next_x, next_y = start_x + x, start_y + y
+                        self.pose_confirmed = self.set_gazebo_pose(next_x, next_y, z, self.yaw)
+                        if not self.pose_confirmed:
+                            self.get_logger().error(
+                                'Motion aborted: Gazebo did not confirm the requested pose.'
+                            )
+                            return
+                        with self.pose_lock:
+                            self.x, self.y, self.z = next_x, next_y, z
+                            self.slide, self.extension = slide, extension
+                            self.transfer_held = (
+                                grid_transfer and extension == STROKE and not self.on_rail(next_x)
+                            )
+                            # The coverage executor requires a nonzero step velocity
+                            # until the final landing and slide return are complete.
+                            self.current_vx, self.current_vy = vx, vy
 
                 self.get_logger().info(
                     'Motion finished. '
@@ -511,25 +603,22 @@ class GazeboMotionBridge(Node):
     def stop_callback(self, request, response):
         del request
 
-        if self.is_moving:
-            self.stop_event.set()
-
-            response.success = True
-            response.message = (
-                'Stop requested. Robot will stay at current pose.'
-            )
-
-            self.get_logger().warn(
-                'Received /sim_stop request.'
-            )
+        self.stop_event.set()
+        # Commands share this service's callback group. Gazebo pose replies
+        # have their own group so an in-flight increment can finish here.
+        worker = self.motion_worker
+        if worker is not None:
+            worker.join(timeout=self.pose_timeout_s + 0.5)
+        if self.is_moving or (worker is not None and worker.is_alive()):
+            response.success = False
+            response.message = 'Timed out waiting for motion to stop.'
+        elif not self.pose_confirmed:
+            response.success = False
+            response.message = 'Motion stopped but Gazebo pose is unconfirmed. Check /sim_reset.'
         else:
+            self.publish_odom_and_tf()
             response.success = True
-            response.message = 'Robot is already stopped.'
-
-            self.get_logger().info(
-                'Received /sim_stop, but robot is not moving.'
-            )
-
+            response.message = 'Motion stopped at the last confirmed pose.'
         return response
 
     def reset_callback(self, request, response):
@@ -546,13 +635,16 @@ class GazeboMotionBridge(Node):
         # 避免运动线程重新覆盖复位位置
         with self.motion_lock:
             initial = (self.initial_x, self.initial_y, self.initial_z, self.initial_yaw)
-            if not self.set_gazebo_pose(*initial):
+            self.pose_confirmed = self.set_gazebo_pose(*initial)
+            if not self.pose_confirmed:
                 response.success = False
                 response.message = 'Reset failed: Gazebo did not confirm the initial pose.'
                 self.get_logger().error(response.message)
                 return response
             with self.pose_lock:
                 self.x, self.y, self.z, self.yaw = initial
+                self.slide = self.extension = 0.0
+                self.transfer_held = False
                 self.current_vx = 0.0
                 self.current_vy = 0.0
             self.active_direction = None
@@ -578,6 +670,7 @@ class GazeboMotionBridge(Node):
             odom_x = self.x - self.initial_x
             odom_y = self.y - self.initial_y
             odom_yaw = self.yaw - self.initial_yaw
+            z, slide, extension = self.z, self.slide, self.extension
             vx, vy = self.current_vx, self.current_vy
 
         quaternion_z = math.sin(odom_yaw / 2.0)
@@ -603,6 +696,33 @@ class GazeboMotionBridge(Node):
         odom_msg.twist.twist.angular.z = 0.0
 
         self.odom_publisher.publish(odom_msg)
+
+        # Keep odometry planar. Only the body and its children rise on the feet.
+        body = TransformStamped()
+        body.header.stamp = stamp
+        body.header.frame_id = self.base_frame
+        body.child_frame_id = 'base'
+        body.transform.translation.z = z
+        body.transform.rotation.w = 1.0
+        self.tf_broadcaster.sendTransform(body)
+
+        short, long = -odom_y / ROLL_RADIUS, -odom_y / 0.025
+        joints = JointState()
+        joints.header.stamp = stamp
+        joints.name = CHASSIS_JOINTS
+        joints.position = [short, long, short, long, slide, extension]
+        self.chassis_pub.publish(joints)
+        # Stream only the latest confirmed sample. A stop cannot leave a
+        # queued trajectory executing after the cart has stopped.
+        trajectory = JointTrajectory()
+        # Gazebo needs an actual reference link to hold fixed during the update.
+        trajectory.header.frame_id = 'base'
+        trajectory.joint_names = CHASSIS_JOINTS
+        point = JointTrajectoryPoint()
+        point.positions = joints.position
+        point.time_from_start.nanosec = 1_000_000
+        trajectory.points = [point]
+        self.trajectory_pub.publish(trajectory)
 
         transform = TransformStamped()
         transform.header.stamp = stamp

@@ -33,6 +33,7 @@ lidar_self_filter:
     blocked_angle_max_rad: 3.4033920413889427
     self_range_max_m: 0.9
     filter_with_body_bounds: true
+    # Preserve the laser self-mask until actual returns at scan height are verified.
     body_bounds:
     - -0.3379
     - 0.7447
@@ -79,9 +80,10 @@ real_executor:
     negative_x_command: 8
     # Maximum offset from the planned lane. Zero disables lateral detours.
     max_lateral_offset_m: 0.0
+    # Static HOME mesh envelope, including the wrist bracket. Clearance is separate.
     footprint:
     - -0.3379
-    - 0.7447
+    - 0.7557
     - -0.3325
     - 0.3325
     clearance_m: 0.1

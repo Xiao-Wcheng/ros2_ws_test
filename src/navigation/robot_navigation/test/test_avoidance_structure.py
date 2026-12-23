@@ -51,7 +51,7 @@ def test_navigation_config_contains_approved_safety_values():
 
     assert params['scan_topic'] == '/scan'
     assert params['footprint_x_min_m'] == -0.3379
-    assert params['footprint_x_max_m'] == 0.7447
+    assert params['footprint_x_max_m'] == 0.7557
     assert params['footprint_y_min_m'] == -0.3325
     assert params['footprint_y_max_m'] == 0.3325
     assert params['dynamic_extra_margin_m'] == 0.10

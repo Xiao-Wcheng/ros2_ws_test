@@ -28,6 +28,12 @@ def test_safe_sensor_launch_defaults_arm_control_off():
     assert "default_value='false'" in text
 
 
+def test_legacy_motion_launch_uses_unpaused_sensor_simulation():
+    text = read(PACKAGE / "launch" / "gazebo_motion.launch.py")
+    assert "gazebo_sensor_motion.launch.py" in text
+    assert "gazebo_world.launch.py" not in text
+
+
 def test_full_arm_launch_explicitly_enables_arm_control():
     text = read(PACKAGE / "launch" / "gazebo_sensor_arm_motion.launch.py")
     assert "gazebo_sensor_motion.launch.py" in text

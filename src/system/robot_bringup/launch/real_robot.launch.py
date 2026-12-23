@@ -26,7 +26,7 @@ def display_description(mount, calibration_file=None, arm_display='home'):
     mappings['controllers_file'] = str(share / 'config/arm_controllers.yaml')
     doc = xacro.process_file(str(share / 'urdf/robot.urdf.xacro'), mappings=mappings)
     robot = ET.fromstring(doc.toxml())
-    # Ground projection and CAD origin match the verified simulation (0.315 m).
+    # Keep the nominal hardware display height independent of the simulated rebar.
     ET.SubElement(robot, 'link', name='base_footprint')
     joint = ET.SubElement(robot, 'joint', name='ground_to_base', type='fixed')
     ET.SubElement(joint, 'parent', link='base_footprint')

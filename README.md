@@ -4,6 +4,7 @@
 
 | 想了解的内容 | 从这里开始 |
 |---|---|
+| Studio 离线示教与 ROS 监看 | [打开界面、管理自启动、连接设备和导出图像](src/system/robot_hmi/README.md) |
 | 机械臂和绑扎枪 | [睿尔曼 RML63-B](src/control/arm_control/README.md) · [MOD880 绑扎控制](src/control/binding_control/README.md) |
 | 六个功能分组及预留模块 | [项目目录](docs/architecture/README.md) |
 | 模块关系和 PLC 握手 | [系统框架](docs/系统框架.md) |
@@ -21,13 +22,16 @@
 
 | 部分 | 已实现 | 仍需核对或开发 |
 |---|---|---|
+| Studio | 浏览器单步仿真、腕部图像、关节示教、独立设备监看 | 离线动作不会下发到实机，实机作业闭环尚未接入 |
 | 底盘 | 一条 S7 连接、指令应答和分段完成握手 | 现场方向、完成字节及独立停车联锁 |
 | RML63-B | SDK 适配、模拟反馈、受控的单次运动 | 控制器配置、轴向与工具标定 |
 | MOD880 | 独立绑扎服务，共用底盘桥，启动默认禁用 | 现场仅有触发位，实际结果需人工确认 |
 | D435i | 项目内驱动、腕部几何模型和安装位置 | 手眼标定、交叉点识别、相机与作业流程集成 |
 | 整机 | 装配预览、底盘执行与仿真入口 | 停稳、识别、多点绑扎、收臂和换工位的自动协同 |
 
-当前模型在显示 HOME 下的支架比原外廓向前多伸出约 11 mm。实机移动前应复核允许姿态、线缆和外廓。详见[现场核对](docs/现场核对.md)。
+显示 HOME 下，导航和执行器已把连接件计入静态外廓，+X 边界为 755.7 mm，另留 100 mm 规划余量。实机移动前仍需复核允许姿态、线缆和雷达遮挡。详见[现场核对](docs/现场核对.md)。
+
+在已配置自启动的 xiao 主机上，直接打开 [Studio](http://127.0.0.1:8765/)。使用 `systemctl --user status g-robot-studio.service` 检查服务。开机启动仅提供界面和监看服务，各设备驱动按需连接。
 
 ## 接口迁移
 
@@ -56,7 +60,7 @@ bash build_real.sh --check
 bash tools/test_build_real.sh
 ```
 
-`bash tools/test_offline.sh` 会在临时目录构建消息和 C++ 协议测试，再做消息序列化与 Python 测试。此流程需要 ROS 2 Humble、系统 Python 3.10、colcon、CMake、C++17、pytest、ament 测试工具、PyYAML、NumPy（`python3-numpy`）和 Xacro。测试脚本退出时清理临时构建、ROS 日志和 pytest 数据。离线流程不需要厂家动态库、雷达或 PLC。项目内的头文件可用于模拟 RealMan 和 Snap7 的调用，缺少头文件时会提示跳过对应检查。
+`bash tools/test_offline.sh` 会在临时目录构建消息和 C++ 协议测试，再做消息序列化与 Python 测试。此流程需要 ROS 2 Humble、系统 Python 3.10、colcon、CMake、C++17、pytest、ament 测试工具、PyYAML、NumPy（`python3-numpy`）和 Xacro。测试脚本退出时清理临时构建、ROS 日志和 pytest 数据。检测到 Node.js 18 或更高版本时还会运行 Studio 的 JavaScript 测试，缺少时打印跳过提示，可在另一台开发机的 `src/system/robot_hmi/` 内运行 `node --test test/*.test.cjs`。离线流程不需要厂家动态库、雷达或 PLC。项目内的头文件可用于模拟 RealMan 和 Snap7 的调用，缺少头文件时会提示跳过对应检查。
 
 ## 构建
 

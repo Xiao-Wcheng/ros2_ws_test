@@ -1,10 +1,12 @@
-"""Test the optional collision primitives in link space, independent of joint pose."""
+"""Test link-space collision coverage and the assembled HOME mesh envelope."""
+from functools import lru_cache
 from math import cos, sin
 from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
 import numpy as np
+import yaml
 
 PACKAGE = Path(__file__).resolve().parents[1]
 COMPONENTS = PACKAGE / 'urdf' / 'components'
@@ -76,6 +78,52 @@ def inside(points, body):
 
 
 class TestCoverage(unittest.TestCase):
+    def test_home_meshes_fit_navigation_and_executor(self):
+        """Recompute the physical XY bounds before any planning clearance."""
+        robot = ET.parse(PACKAGE / 'urdf/robot.urdf')
+        home = yaml.safe_load((PACKAGE / 'config/arm_home.yaml').read_text())
+        params = home['arm_home_publisher']['ros__parameters']
+        angles = dict(zip(params['joint_names'], params['positions'], strict=True))
+        joints = {j.find('child').get('link'): j for j in robot.findall('joint')}
+
+        @lru_cache(None)
+        def in_base(link):
+            if link == 'base':
+                return np.eye(3), np.zeros(3)
+            joint = joints[link]
+            parent, offset = in_base(joint.find('parent').get('link'))
+            rotation, translation = pose(joint)
+            if joint.get('name') in angles:
+                self.assertEqual(joint.find('axis').get('xyz'), '0 0 1')
+                q = angles[joint.get('name')]
+                rotation = rotation @ np.array([[cos(q), -sin(q), 0],
+                                                [sin(q), cos(q), 0], [0, 0, 1]])
+            return parent @ rotation, offset + parent @ translation
+
+        lo, hi = np.full(2, np.inf), np.full(2, -np.inf)
+        for link in robot.findall('link'):
+            rotation, translation = in_base(link.get('name'))
+            for visual in link.findall('visual'):
+                if visual.find('geometry/mesh') is None:
+                    continue
+                xy = triangles(visual).reshape(-1, 3) @ rotation[:2].T + translation[:2]
+                lo = np.minimum(lo, xy.min(axis=0))
+                hi = np.maximum(hi, xy.max(axis=0))
+
+        src = PACKAGE.parents[1]
+        real = yaml.safe_load((src / 'system/robot_bringup/config/real_robot.yaml').read_text())
+        config = src / 'navigation/robot_navigation/config/robot_navigation.yaml'
+        nav = yaml.safe_load(config.read_text())
+        nav = nav['detour_manager']['ros__parameters']
+        bounds = real['real_executor']['ros__parameters']['footprint']
+        keys = ('x_min', 'x_max', 'y_min', 'y_max')
+        self.assertEqual(bounds, [nav[f'footprint_{key}_m'] for key in keys])
+        # Round the mesh outwards to the same 0.1 mm precision as the YAML.
+        np.testing.assert_array_equal(bounds[::2], np.floor(lo * 1e4) / 1e4)
+        np.testing.assert_array_equal(bounds[1::2], np.ceil(hi * 1e4) / 1e4)
+        # Do not mask additional laser returns based on the projection alone.
+        self.assertEqual(real['lidar_self_filter']['ros__parameters']['body_bounds'][1], 0.7447)
+
     def test_solid_covers_each_visual_triangle(self):
         # A box or cylinder is convex. If one encloses all three corners
         # of a face it also covers the interior, including mesh seams.

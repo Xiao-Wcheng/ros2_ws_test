@@ -56,12 +56,17 @@ def test_field_and_ground_dimensions_are_5m_and_7m():
     assert math.isclose(_floats(y_visuals[0].findtext("pose"))[0], 0.0)
     assert math.isclose(_floats(y_visuals[-1].findtext("pose"))[0], 4.95)
 
-    assert _floats(
-        x_visuals[0].findtext("geometry/box/size")
-    ) == (5.0, 0.008, 0.001)
-    assert _floats(
-        y_visuals[0].findtext("geometry/box/size")
-    ) == (0.008, 5.0, 0.001)
+    for bars, height, roll, pitch in (
+        (x_visuals, 0.004, 0.0, math.pi/2),
+        (y_visuals, 0.012, -math.pi/2, 0.0),
+    ):
+        for i, bar in enumerate(bars):
+            assert float(bar.findtext("geometry/cylinder/length")) == 5.0
+            assert float(bar.findtext("geometry/cylinder/radius")) == 0.004
+            x, y, z, rx, ry, rz = _floats(bar.findtext("pose"))
+            assert math.isclose(y if pitch else x, i * 0.150)
+            assert z == height and rz == 0.0
+            assert math.isclose(rx, roll) and math.isclose(ry, pitch)
 
 
 def test_world_has_two_compact_static_lidar_visible_obstacles():
@@ -98,7 +103,7 @@ def test_world_has_two_compact_static_lidar_visible_obstacles():
 
 def test_nearest_obstacle_does_not_block_robot_spawn_or_short_test_path():
     root = _world_root()
-    spawn_x, spawn_y = 0.375, 0.300
+    spawn_x, spawn_y = 0.3785, 0.300
 
     for index in range(1, 3):
         obstacle = _model(root, f"static_obstacle_{index}")
@@ -117,12 +122,22 @@ def test_nearest_obstacle_does_not_block_robot_spawn_or_short_test_path():
         assert x_min > 1.5 or y_min > 2.8
 
 
-def test_spawn_pose_is_unchanged():
+def test_both_short_wheel_grooves_straddle_one_upper_bar_at_spawn():
+    description = PKG_ROOT.parents[1] / "system/robot_description/urdf/robot.urdf"
+    model = ET.parse(description)
+    grid = _model(_world_root(), "rebar_grid")
+    rail_x, _, rail_z, *_ = _floats(grid.findtext("link/visual[@name='rebar_y_004']/pose"))
     text = SPAWN_LAUNCH.read_text(encoding="utf-8")
-    assert "'-x', '0.375'" in text
-    assert "'-y', '0.3'" in text
-    assert "'-z', '0.315'" in text
-    assert "'-Y', '0.0'" in text
+    x, y, z, yaw = [float(text.split(f"'-{a}', '")[1].split("'")[0]) for a in 'xyzY']
+    assert y == 0.3 and yaw == 0.0
+    for name in ("J-lun1", "J-lun3"):
+        origin = model.find(f"joint[@name='{name}']/origin")
+        wx, wy, wz = _floats(origin.get("xyz"))
+        # Axes along +X. Each V groove is 30 mm behind the short wheel origin.
+        assert math.isclose(x + wx - 0.030, rail_x, abs_tol=1e-9)
+        assert 0 < y + wy < 5
+        assert math.isclose((z + wz - 0.025 - rail_z) / math.hypot(1, 5/27),
+                            0.004, abs_tol=1e-8)
 
 
 def test_committed_world_and_sdf_are_generated_from_same_xml():

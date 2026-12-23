@@ -8,9 +8,7 @@
         <geometry>
           <mesh filename="package://robot_description/meshes/D435i_mount.STL"/>
         </geometry>
-        <material name="mount_metal">
-          <color rgba="0.35 0.39 0.43 1"/>
-        </material>
+        <material name="arm_housing"/>
       </visual>
       <xacro:if value="${use_robot_collision}">
         <collision name="d435i_mount_link_upper_plate">

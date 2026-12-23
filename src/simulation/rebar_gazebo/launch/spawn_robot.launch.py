@@ -15,9 +15,9 @@ def generate_launch_description():
     calibration_file = LaunchConfiguration('calibration_file')
 
     xacro_file = PathJoinSubstitution([
-        FindPackageShare('robot_description'),
-        'urdf',
-        'robot.urdf.xacro',
+        FindPackageShare('rebar_gazebo'),
+        'models',
+        'spawn_robot.urdf.xacro',
     ])
     controllers_file = PathJoinSubstitution([
         FindPackageShare('robot_description'),
@@ -52,8 +52,8 @@ def generate_launch_description():
         output='screen',
     )
 
-    # When ros2_control is disabled, publish zero-valued movable joints so the
-    # complete wheel, binding-mechanism, and arm TF tree remains available.
+    # Without ros2_control, merge the bridge's chassis joints with static
+    # arm joints. With it, the broadcaster already reads every Gazebo joint.
     joint_state_publisher = Node(
         package='joint_state_publisher',
         executable='joint_state_publisher',
@@ -62,6 +62,8 @@ def generate_launch_description():
         parameters=[{
             'robot_description': robot_description,
             'use_sim_time': use_sim_time,
+            'source_list': ['/simulation/chassis_joint_states'],
+            'rate': 30,
         }],
         output='screen',
     )
@@ -72,9 +74,10 @@ def generate_launch_description():
         arguments=[
             '-topic', 'robot_description',
             '-entity', 'binding_robot',
-            '-x', '0.375',
+            # Align both grooves with the upper bar at world X=0.600 m.
+            '-x', '0.3785',
             '-y', '0.3',
-            '-z', '0.315',
+            '-z', '0.325268009',
             '-Y', '0.0',
         ],
         output='screen',

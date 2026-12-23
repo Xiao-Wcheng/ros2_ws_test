@@ -1,4 +1,5 @@
 mesh,mount_group,source,occt_indices,triangles,description
+bz_rear_left_handle_bracket.STL,base,BZ-00 STEP,755,1284,BZ-07 左耳板（左后把手外端支座）
 bz_support_plate.STL,base,BZ-00 STEP,0,6384,BZ-02-05 机械臂及平台承托板
 bz_subframe.STL,base,BZ-00 STEP,435 436 437 650 651 652 653 658 659 660 662 663 664 665 666 92 93 202 203 307 308 314 316 413 414 420 422,63664,内部横梁、立柱及轮架连接型材
 bz_bracing.STL,base,BZ-00 STEP,771 774 775 776 759,2768,四件 BZ.00.06 支撑板与配电安装导轨

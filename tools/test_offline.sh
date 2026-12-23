@@ -40,3 +40,9 @@ round_trip(Bind.Response(accepted=True, detail='trigger only'))
 print('Chassis and binding interface serialization and executor imports passed')
 PY
 python3 -B -m pytest -p no:cacheprovider --basetemp="$tmp/pytest" -q --tb=short -rs "$root/src"
+
+if command -v node >/dev/null && node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)'; then
+  (cd "$root/src/system/robot_hmi" && node --test test/*.test.cjs)
+else
+  echo 'SKIP Studio JavaScript tests (Node.js 18+ unavailable). Run node --test test/*.test.cjs in src/system/robot_hmi on a development host.'
+fi

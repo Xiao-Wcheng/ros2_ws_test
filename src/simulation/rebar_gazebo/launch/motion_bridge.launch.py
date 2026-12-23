@@ -24,20 +24,5 @@ def generate_launch_description():
                 'rebar_pitch_m': ParameterValue(LaunchConfiguration('rebar_pitch_m'), value_type=float),
             }],
             output='screen'
-        ),
-
-        # 二维导航坐标位于地面；
-        # 真实机器人模型根坐标 base 位于地面上方 0.315 m。
-        Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
-            name='base_footprint_to_base_tf',
-            arguments=[
-                '0', '0', '0.315',
-                '0', '0', '0',
-                'base_footprint',
-                'base',
-            ],
-            output='screen'
         )
     ])

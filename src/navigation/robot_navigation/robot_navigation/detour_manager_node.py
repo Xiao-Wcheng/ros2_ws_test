@@ -330,7 +330,7 @@ class DetourManagerNode(Node):
             'occupied_threshold': 65,
             'free_threshold': 25,
             'footprint_x_min_m': -0.3379,
-            'footprint_x_max_m': 0.7447,
+            'footprint_x_max_m': 0.7557,
             'footprint_y_min_m': -0.3325,
             'footprint_y_max_m': 0.3325,
             'dynamic_extra_margin_m': 0.10,

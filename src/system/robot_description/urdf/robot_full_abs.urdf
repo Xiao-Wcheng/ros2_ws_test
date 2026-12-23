@@ -2,7 +2,7 @@
 <robot name="binding_robot">
   <!-- Generated from robot.urdf.xacro by tools/update_urdf.py. -->
   <material name="cad_light_blue">
-    <color rgba="0.792156862745098 0.819607843137255 0.933333333333333 1" />
+    <color rgba="0.392156863 0.490196078 0.580392157 1" />
   </material>
   <material name="lidar_black">
     <color rgba="0.05 0.05 0.05 1.0" />
@@ -11,31 +11,43 @@
     <color rgba="0.10 0.25 0.80 1.0" />
   </material>
   <material name="arm_shell">
-    <color rgba="0.960784314 0.952941176 0.925490196 1" />
+    <color rgba="0.929411765 0.952941176 0.968627451 1" />
   </material>
   <material name="arm_housing">
-    <color rgba="0.286274510 0.325490196 0.388235294 1" />
+    <color rgba="0.207843137 0.286274510 0.380392157 1" />
   </material>
   <material name="arm_trim">
-    <color rgba="1.000000000 0.650980392 0.235294118 1" />
+    <color rgba="1.000000000 0.521568627 0.180392157 1" />
   </material>
   <material name="arm_flange">
-    <color rgba="0.768627451 0.796078431 0.831372549 1" />
+    <color rgba="0.674509804 0.749019608 0.819607843 1" />
   </material>
   <material name="arm_seal">
-    <color rgba="0.137254902 0.200000000 0.282352941 1" />
+    <color rgba="0.086274510 0.137254902 0.203921569 1" />
   </material>
   <material name="chassis_alloy">
-    <color rgba="0.69 0.75 0.81 1" />
+    <color rgba="0.674509804 0.749019608 0.819607843 1" />
   </material>
   <material name="chassis_drive">
-    <color rgba="0.25 0.32 0.40 1" />
+    <color rgba="0.207843137 0.286274510 0.380392157 1" />
   </material>
   <material name="chassis_belt">
-    <color rgba="0.10 0.14 0.19 1" />
+    <color rgba="0.086274510 0.137254902 0.203921569 1" />
   </material>
   <material name="chassis_sensor">
-    <color rgba="0.98 0.58 0.15 1" />
+    <color rgba="1.000000000 0.521568627 0.180392157 1" />
+  </material>
+  <material name="chassis_glass">
+    <color rgba="0.062745098 0.152941176 0.235294118 1" />
+  </material>
+  <material name="chassis_back">
+    <color rgba="0.380392157 0.462745098 0.541176471 1" />
+  </material>
+  <material name="chassis_hub">
+    <color rgba="0.458823529 0.552941176 0.643137255 1" />
+  </material>
+  <material name="chassis_tire">
+    <color rgba="0.086274510 0.137254902 0.203921569 1" />
   </material>
   <link name="base">
     <inertial>
@@ -43,12 +55,68 @@
       <mass value="15.4233376778751" />
       <inertia ixx="0.0573332060839672" ixy="0.00569631065168539" ixz="-0.0122733223737987" iyy="0.0281753074056529" iyz="0.00102356089235613" izz="0.0646108223315782" />
     </inertial>
-    <visual>
+    <visual name="base_housing">
       <origin rpy="0 0 0" xyz="0 0 0" />
       <geometry>
-        <mesh filename="package://robot_description/meshes/base.STL" />
+        <mesh filename="package://robot_description/meshes/chassis/base_housing.STL" />
       </geometry>
-      <material name="cad_light_blue" />
+      <material name="arm_housing" />
+    </visual>
+    <visual name="base_shell">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_shell.STL" />
+      </geometry>
+      <material name="arm_shell" />
+    </visual>
+    <visual name="base_seal">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_seal.STL" />
+      </geometry>
+      <material name="arm_seal" />
+    </visual>
+    <visual name="base_trim">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_trim.STL" />
+      </geometry>
+      <material name="arm_trim" />
+    </visual>
+    <visual name="base_alloy">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_alloy.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="bz_rear_left_handle_bracket">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/bz_rear_left_handle_bracket.STL" />
+      </geometry>
+      <material name="chassis_alloy" />
+    </visual>
+    <visual name="base_hub">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_hub.STL" />
+      </geometry>
+      <material name="chassis_hub" />
+    </visual>
+    <visual name="base_back">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_back.STL" />
+      </geometry>
+      <material name="chassis_back" />
+    </visual>
+    <visual name="base_glass">
+      <origin rpy="0 0 0" xyz="0 0 0" />
+      <geometry>
+        <mesh filename="package://robot_description/meshes/chassis/base_glass.STL" />
+      </geometry>
+      <material name="chassis_glass" />
     </visual>
   </link>
   <link name="lun1">
@@ -62,7 +130,7 @@
       <geometry>
         <mesh filename="package://robot_description/meshes/lun1.STL" />
       </geometry>
-      <material name="cad_light_blue" />
+      <material name="chassis_tire" />
     </visual>
     <visual name="bz_lun1_shaft">
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -83,7 +151,7 @@
       <geometry>
         <mesh filename="package://robot_description/meshes/lun2.STL" />
       </geometry>
-      <material name="cad_light_blue" />
+      <material name="chassis_tire" />
     </visual>
     <visual name="bz_lun2_shaft">
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -104,7 +172,7 @@
       <geometry>
         <mesh filename="package://robot_description/meshes/lun3.STL" />
       </geometry>
-      <material name="cad_light_blue" />
+      <material name="chassis_tire" />
     </visual>
     <visual name="bz_lun3_shaft">
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -125,7 +193,7 @@
       <geometry>
         <mesh filename="package://robot_description/meshes/lun4.STL" />
       </geometry>
-      <material name="cad_light_blue" />
+      <material name="chassis_tire" />
     </visual>
     <visual name="bz_lun4_shaft">
       <origin rpy="0 0 0" xyz="0 0 0" />
@@ -863,9 +931,7 @@
       <geometry>
         <mesh filename="package://robot_description/meshes/D435i_mount.STL" />
       </geometry>
-      <material name="mount_metal">
-        <color rgba="0.35 0.39 0.43 1" />
-      </material>
+      <material name="arm_housing" />
     </visual>
   </link>
   <joint name="tool0_to_d435i_mount" type="fixed">

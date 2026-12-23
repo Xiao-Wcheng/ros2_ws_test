@@ -158,7 +158,7 @@ def test_real_planning_footprint_stops_for_front_red_point_before_contact():
     """A front LaserScan hit must enter the +Y stop envelope before contact."""
     footprint = FootprintBounds(
         -0.4379 - 0.20,
-        0.8447 + 0.20,
+        0.8557 + 0.20,
         -0.4325 - 0.20,
         0.4325 + 0.20,
     )
@@ -178,7 +178,7 @@ def test_real_planning_footprint_ignores_red_point_outside_lateral_sweep():
     """A red point beside the asymmetric footprint must not false-stop +Y."""
     footprint = FootprintBounds(
         -0.4379 - 0.20,
-        0.8447 + 0.20,
+        0.8557 + 0.20,
         -0.4325 - 0.20,
         0.4325 + 0.20,
     )
