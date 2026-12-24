@@ -5,6 +5,7 @@ from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 import math
 import xml.etree.ElementTree as ET
+import zlib
 
 
 PKG_ROOT = Path(__file__).resolve().parents[1]
@@ -57,12 +58,12 @@ def test_field_and_ground_dimensions_are_5m_and_7m():
     assert math.isclose(_floats(y_visuals[-1].findtext("pose"))[0], 4.95)
 
     for bars, height, roll, pitch in (
-        (x_visuals, 0.004, 0.0, math.pi/2),
-        (y_visuals, 0.012, -math.pi/2, 0.0),
+        (x_visuals, 0.028, 0.0, math.pi/2),
+        (y_visuals, 0.034, -math.pi/2, 0.0),
     ):
         for i, bar in enumerate(bars):
             assert float(bar.findtext("geometry/cylinder/length")) == 5.0
-            assert float(bar.findtext("geometry/cylinder/radius")) == 0.004
+            assert float(bar.findtext("geometry/cylinder/radius")) == 0.003
             x, y, z, rx, ry, rz = _floats(bar.findtext("pose"))
             assert math.isclose(y if pitch else x, i * 0.150)
             assert z == height and rz == 0.0
@@ -137,7 +138,7 @@ def test_both_short_wheel_grooves_straddle_one_upper_bar_at_spawn():
         assert math.isclose(x + wx - 0.030, rail_x, abs_tol=1e-9)
         assert 0 < y + wy < 5
         assert math.isclose((z + wz - 0.025 - rail_z) / math.hypot(1, 5/27),
-                            0.004, abs_tol=1e-8)
+                            0.003, abs_tol=1e-8)
 
 
 def test_committed_world_and_sdf_are_generated_from_same_xml():
@@ -147,3 +148,25 @@ def test_committed_world_and_sdf_are_generated_from_same_xml():
     assert world == expected
     assert sdf == expected
     assert (PKG_ROOT / 'worlds/rebar_field.sdf').samefile(PKG_ROOT / 'worlds/rebar_field.world')
+
+
+def test_shared_rib_texture_is_bundled_and_resolves_in_both_launchers():
+    grid = _model(_world_root(), 'rebar_grid')
+    for bar in grid.findall('./link/visual'):
+        script = bar.find('material/script')
+        assert script.findtext('name') == 'GRobot/RibbedSteel'
+        scripts, textures = [PKG_ROOT / uri.text.removeprefix('file://') for uri in script.findall('uri')]
+    material = (scripts / 'g_robot_rebar.material').read_text(encoding='utf-8')
+    assert material == generator.rib_material()
+    assert 'texture g_robot_rebar.png' in material
+    scale = float(material.split('scale 1 ')[1].split()[0])
+    assert math.isclose(5 * scale / generator.TILE_RIBS, .0045)
+    png = (textures / 'g_robot_rebar.png').read_bytes()
+    assert png[:8] == b'\x89PNG\r\n\x1a\n'
+    # Compare the decoded rows, independent of the installed zlib version.
+    assert zlib.decompress(png.split(b'IDAT', 1)[1]) == zlib.decompress(
+        generator.rib_texture().split(b'IDAT', 1)[1])
+    for launcher in ('gazebo_world.launch.py', 'gazebo_sensor_world.launch.py'):
+        launch = (PKG_ROOT / 'launch' / launcher).read_text(encoding='utf-8')
+        assert "name='GAZEBO_RESOURCE_PATH'" in launch
+        assert "value=FindPackageShare('rebar_gazebo')" in launch

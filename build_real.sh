@@ -39,9 +39,9 @@ system_packages=(build-essential cmake python3-colcon-common-extensions
                  python3-setuptools python3-yaml)
 if ! $task_chassis_only; then
   ros_packages+=(rclpy rcl_interfaces rmw sensor_msgs geometry_msgs nav_msgs builtin_interfaces trajectory_msgs
-                 tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2
+                 tf2 tf2_ros tf2_ros_py tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2
                  xacro robot_state_publisher joint_state_publisher joint_state_publisher_gui)
-  system_packages+=(libeigen3-dev)
+  system_packages+=(libeigen3-dev python3-opencv python3-numpy python3-pil)
 fi
 
 missing=0
@@ -112,9 +112,17 @@ check_environment() {
   else
     "$python" -IB -c 'import sys; sys.exit(sys.version_info[:2] != (3, 10))' ||
       report_missing "Ubuntu 22.04 / ROS 2 Humble 对应的系统 Python 3.10"
-    for package in yaml setuptools; do
+    local modules=(yaml setuptools)
+    if ! $task_chassis_only; then
+      modules+=(cv2 numpy PIL)
+    fi
+    for package in "${modules[@]}"; do
       "$python" -IB -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec(sys.argv[1]) is None)' "$package" ||
-        report_missing "系统 Python 模块 ${package}（python3-${package}）"
+        case "$package" in
+          cv2) report_missing "系统 Python 模块 cv2（python3-opencv）" ;;
+          PIL) report_missing "系统 Python 模块 PIL（python3-pil）" ;;
+          *) report_missing "系统 Python 模块 ${package}（python3-${package}）" ;;
+        esac
     done
   fi
   if [[ -n "${CONDA_PREFIX:-}" || -n "${VIRTUAL_ENV:-}" || ! "$(command -v python3 || true)" -ef "$python" ]]; then

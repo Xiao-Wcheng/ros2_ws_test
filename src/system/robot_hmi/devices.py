@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 SITE = HERE.parent / 'robot_bringup/config/real_robot.yaml'
 ARM_IP, ARM_PORT = '192.168.1.18', 8080
 COLOR = '/camera/camera/color/image_raw'
+PLC_TRIGGER = '/studio/plc_trigger'
 PRIVATE = {'plc': '/studio/plc_status', 'scan': '/studio/scan_raw'}
 NODES = {'arm': 'arm', 'plc': 's7_plc_bridge', 'camera': 'camera',
          'scan': 'ydlidar_ros2_driver_node'}
@@ -37,10 +38,13 @@ class Devices:
         self.node, self.cache, self.clock, self.spawn = node, cache, clock, spawn
         self.lock = threading.RLock()
         self.closed = False
+        self.pose_serial = None
+        self.factory_capture = None
+        self.probing = False
         self.children, self.stopping, self.deadline, self.errors = {}, {}, {}, {}
         self.site, self.plc_ip, self.serial, self.mount, self.frame = site, None, None, None, None
         self.topics = {'arm': ('/arm/status', '/arm/joint_states'),
-                       'plc': ('/plc_status', PRIVATE['plc']),
+                       'plc': ('/plc_status', PRIVATE['plc'], PLC_TRIGGER),
                        'camera': (cache.image_topic, COLOR),
                        'scan': (node.get_parameter('scan_topic').value, '/scan_raw', PRIVATE['scan'])}
         try:
@@ -63,22 +67,34 @@ class Devices:
                         'camera': 'D435i · USB 彩色流',
                         'scan': self.serial or '缺少雷达配置'}
 
-    def command(self, key):
+    def command(self, key, *, camera_serial=None):
         # No client-supplied addresses, arguments, paths or shell commands.
         if key == 'arm':
-            return [binary('arm_control', 'arm_driver'), '--ros-args', '-p', 'mode:=hardware',
+            args = [binary('arm_control', 'arm_driver'), '--ros-args', '-p', 'mode:=hardware',
                     '-p', 'allow_motion:=false', '-p', 'use_sim_time:=false',
                     '-p', f'arm_ip:={ARM_IP}', '-p', f'tcp_port:={ARM_PORT}']
+            if self.pose_serial or self.factory_capture is not None:
+                args.extend(['-p', 'publish_vision_pose:=true'])
+            return args
         if key == 'plc' and self.plc_ip:
             return ['/usr/bin/python3', '-B', str(HERE / 'plc_monitor.py'), '--ip', self.plc_ip]
         if key == 'camera':
             if self.cache.image_topic != COLOR:
                 raise ValueError('当前使用自定义图像话题，请接入对应的外部驱动')
-            return [binary('realsense2_camera', 'realsense2_camera_node'), '--ros-args',
+            args = [binary('realsense2_camera', 'realsense2_camera_node'), '--ros-args',
                     '-r', '__ns:=/camera', '-r', '__node:=camera', '-p', 'camera_name:=camera',
                     '-p', 'device_type:=d435i', '-p', 'enable_color:=true',
+                    '-p', 'rgb_camera.color_profile:=1280,720,30',
                     '-p', 'enable_depth:=false', '-p', 'enable_gyro:=false',
                     '-p', 'enable_accel:=false', '-p', 'publish_tf:=false']
+            serial = camera_serial or self.pose_serial
+            if serial:
+                args.extend(['-p', 'serial_no:=_' + serial,
+                             '-p', 'enable_infra1:=true', '-p', 'enable_infra2:=true',
+                             '-p', 'depth_module.infra_profile:=640,480,30',
+                             '-p', 'depth_module.infra1_format:=Y8',
+                             '-p', 'depth_module.infra2_format:=Y8', '-p', 'enable_sync:=true'])
+            return args
         if key == 'scan' and self.serial:
             if not Path(self.serial).is_char_device():
                 raise ValueError(f'未检测到 {self.serial}，请检查雷达 USB 接线和串口配置')
@@ -99,7 +115,13 @@ class Devices:
                 or NODES[key] in self.node.get_node_names())
 
     def _clear(self, key):
+        if key == 'plc':
+            self.cache.set_local_plc(False)
+            return
         self.cache.invalidate(key)
+        if key == 'camera' and self.factory_capture is not None:
+            self.pose_serial = None
+            self.factory_capture.bind_camera(None)
         if key == 'arm':
             self.cache.invalidate('status')
 
@@ -110,6 +132,21 @@ class Devices:
         self.children[key].send_signal(signal.SIGINT)
 
     def change(self, key, action):
+        if key != 'camera' or action != 'connect' or self.factory_capture is None:
+            return self._change(key, action)
+        # Query the SDK without holding the controller lock or stalling ROS callbacks.
+        with self.lock:
+            if self.closed or self.probing or key in self.children or self._external(key):
+                raise ValueError('相机已占用或正在核对参数，请稍后重试')
+            self.probing = True
+        try:
+            binding = self.factory_capture.probe_camera()
+            return self._change(key, action, binding)
+        finally:
+            with self.lock:
+                self.probing = False
+
+    def _change(self, key, action, binding=None):
         with self.lock:
             if self.closed:
                 raise ValueError('监看服务正在退出')
@@ -125,12 +162,18 @@ class Devices:
             if key in self.children or self._external(key):
                 raise ValueError('已有驱动或话题，已阻止重复连接')
             try:
-                args = self.command(key)
+                serial = binding['camera']['serial'] if binding is not None else None
+                args = self.command(key, camera_serial=serial)
                 self._clear(key)
                 self.children[key] = self.spawn(args, stdin=subprocess.DEVNULL,
                                                 start_new_session=True)
+                if binding is not None:
+                    self.pose_serial = binding['camera']['serial']
+                    self.factory_capture.bind_camera(binding)
             except OSError as error:
                 raise ValueError('无法启动驱动，请检查安装和权限') from error
+            if key == 'plc':
+                self.cache.set_local_plc(True)
             self.errors.pop(key, None)
             self.deadline[key] = self.clock() + 20
 

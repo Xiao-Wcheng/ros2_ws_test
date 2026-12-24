@@ -88,7 +88,7 @@ class MotionBridgeTests(unittest.TestCase):
         node.publish_odom_and_tf()
         frame = node.chassis_pub.publish.call_args.args[0]
         self.assertEqual(frame.name, ['J-lun1', 'J-lun2', 'J-lun3', 'J-lun4', 'J-DG1', 'J-qigang'])
-        self.assertAlmostEqual(frame.position[0], -0.1/0.025134881)
+        self.assertAlmostEqual(frame.position[0], -0.1/0.025101161)
         self.assertEqual(frame.position[:2], frame.position[2:4])
         self.assertAlmostEqual(frame.position[1], -4.0)
         self.assertEqual(frame.position[4:], [0.0, 0.0])
@@ -100,7 +100,7 @@ class MotionBridgeTests(unittest.TestCase):
     def test_lateral_cycles_keep_the_feet_planted_in_world_coordinates(self):
         node = self.node
         self.assertAlmostEqual(node.initial_x, 0.3785)
-        self.assertAlmostEqual(node.initial_z, 0.325268009)
+        self.assertAlmostEqual(node.initial_z, 0.346251007)
         for sign in (1, -1):
             samples = []
             def submit(*args):
@@ -118,7 +118,7 @@ class MotionBridgeTests(unittest.TestCase):
             for x, z, slide, ext in samples:
                 self.assertLessEqual(abs(slide), 0.100001)
                 if z > node.initial_z:
-                    self.assertAlmostEqual(z - ext - 0.28095, 0.016)
+                    self.assertAlmostEqual(z - ext - 0.28095, 0.037)
 
     def test_unconfirmed_increment_cannot_lower_or_recentre_the_last_support(self):
         node = self.node
@@ -129,7 +129,8 @@ class MotionBridgeTests(unittest.TestCase):
         self.assertAlmostEqual(node.x, node.initial_x + 0.03)
         self.assertAlmostEqual(node.z, node.initial_z + 0.024)
         self.assertAlmostEqual(node.slide, 0.045)
-        self.assertAlmostEqual(node.extension, 0.052318009)
+        # Feet remain on the 37 mm crown while the chassis is raised.
+        self.assertAlmostEqual(node.extension, node.z - 0.28095 - 0.037)
         self.assertTrue(node.reset_callback(None, SimpleNamespace()).success)
         self.assertEqual((node.slide, node.extension, node.z), (0., 0., node.initial_z))
         self.assertFalse(node.transfer_held)

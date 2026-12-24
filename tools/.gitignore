@@ -1,6 +1,0 @@
-# Keep the tools/build source directory while ignoring build output.
-!/build/
-/build/*
-!/build/.gitkeep
-!/build/*.sh
-!/build/*.py

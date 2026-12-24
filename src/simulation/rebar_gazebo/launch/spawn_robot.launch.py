@@ -77,7 +77,7 @@ def generate_launch_description():
             # Align both grooves with the upper bar at world X=0.600 m.
             '-x', '0.3785',
             '-y', '0.3',
-            '-z', '0.325268009',
+            '-z', '0.346251007',
             '-Y', '0.0',
         ],
         output='screen',

@@ -95,7 +95,7 @@ expect_status 0 --check --chassis-only
 
 # Full build adds both controllers, the vendor SDK, and extra ROS packages.
 for package in rcl_interfaces rclpy rmw sensor_msgs geometry_msgs nav_msgs builtin_interfaces trajectory_msgs \
-    tf2 tf2_ros tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2 xacro \
+    tf2 tf2_ros tf2_ros_py tf2_geometry_msgs eigen3_cmake_module slam_toolbox rviz2 xacro \
     robot_state_publisher joint_state_publisher; do
   mkdir -p "ros/share/$package"
   touch "ros/share/$package/package.xml"

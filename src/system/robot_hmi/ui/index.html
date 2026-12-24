@@ -7,6 +7,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; connect-src 'self'; img-src 'self' blob:; style-src 'self' file: 'unsafe-inline'; object-src 'none'; base-uri 'none'">
 <title>G-Robot Studio · 钢筋绑扎机器人</title>
 <link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="vision.css">
+<link rel="stylesheet" href="manual.css">
+<link rel="stylesheet" href="real.css">
 </head>
 <body style="margin:0">
 <div id="grs2601" data-theme="light" lang="zh-CN" aria-label="G-Robot Studio">
@@ -40,10 +43,17 @@
       </div>
       <div class="switch source" aria-label="数据来源">
         <button id="gr-sim" aria-pressed="true"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-cube"/></svg>离线仿真</button>
-        <button id="gr-ros" aria-pressed="false"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-wave"/></svg>ROS 监看</button>
+        <button id="gr-ros" aria-pressed="false"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24"><use href="#ic-wave"/></svg>真机控制</button>
       </div>
       <div class="identity"><span>RML63-III-B</span><span>MOD880</span><span>D435i</span></div>
       <div id="gr-connection" class="indicator">离线仿真</div>
+      <button id="gr-manual" aria-haspopup="dialog" aria-controls="gr-manual-panel"
+              title="仅模拟接口时序" hidden>
+        <svg class="ic" aria-hidden="true" viewBox="0 0 24 24">
+          <rect x="4.5" y="10" width="15" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>
+        </svg>离线联调
+      </button>
+      <button id="gr-feedback-open" aria-haspopup="dialog" aria-controls="gr-feedback-panel" hidden>设备反馈</button>
       <button id="gr-devices" class="connect-btn" aria-haspopup="dialog" aria-controls="gr-device-panel">
         <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 7 5 5m-7-3 5 5m-2-9 2-2m2 6 4-4M5 13l6 6m-3-9-3 3a4.2 4.2 0 0 0 6 6l3-3M5 19l-3 3"/></svg>
         连接机器人
@@ -69,15 +79,21 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-arm"/></svg>
           <span id="gr-arm-label">关节示教</span>
         </button>
+        <button id="gr-vision-tab" aria-pressed="false" aria-controls="gr-vision">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5m8 0h5v4M3 16v4h5m8 0h5v-4M3 12q9-11 18 0-9 11-18 0Z"/><circle cx="12" cy="12" r="2.7"/></svg>
+          视觉中心
+        </button>
         <button id="gr-log" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 8h6m-6 4h6m-6 4h4"/></svg>操作记录</button>
         <span class="railmark">G-ROBOT</span>
       </nav>
+      <section id="gr-vision" aria-label="视觉中心" hidden></section>
       <section class="model" aria-label="作业视图">
         <div class="tools">
           <div class="switch">
             <button id="gr-persp" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-cube"/></svg>整机 3D</button>
             <button id="gr-plan" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-plan"/></svg>俯视图</button>
             <button id="gr-mechanism" aria-pressed="false" title="单独查看底盘活动件"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-rotate"/></svg>底盘机构</button>
+            <button id="gr-detail" hidden aria-pressed="false" title="围绕当前绑点旋转，检查两层钢筋和枪口">绑点特写</button>
             <button id="gr-simcam" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-camera"/></svg>仿真相机</button>
             <button id="gr-photo" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-camera"/></svg>腕部相机</button>
             <button id="gr-scan" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-radar"/></svg>雷达地图</button>
@@ -114,6 +130,7 @@
       </section>
       <section class="console" aria-label="控制台">
         <div class="section-title"><h1 id="gr-section">底盘单步</h1><span id="gr-sectiontag">模拟控制</span></div>
+        <div id="gr-real" hidden></div>
         <div id="gr-simpanel">
         <div class="pane" id="gr-pane0">
           <div class="line"><h2>步距与速度</h2><span>每次执行一步</span></div>
@@ -129,9 +146,24 @@
           <div class="fine" id="gr-basehint"></div>
         </div>
         <div class="pane" id="gr-pane1" hidden>
-          <div class="line"><h2>钢筋交叉点</h2><span id="gr-achieved"></span></div>
-          <div class="locations" id="gr-targets"></div>
-          <div class="line small"><span id="gr-xyz"></span><span id="gr-decision"></span></div>
+          <div class="line target-head">
+            <h2>视觉交点</h2><span id="gr-achieved"></span>
+            <div id="gr-pages" hidden>
+              <button id="gr-prev-page" aria-label="上一页">‹</button>
+              <span id="gr-page"></span>
+              <button id="gr-next-page" aria-label="下一页">›</button>
+            </div>
+            <button id="gr-rescan" hidden>重新识别</button>
+          </div>
+          <div id="gr-empty" class="target-empty">
+            <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-camera"/></svg>
+            <strong id="gr-empty-title">等待仿真相机识别</strong>
+            <button id="gr-detect" class="mainact">去视觉中心识别</button>
+          </div>
+          <div class="locations" id="gr-targets" role="group" aria-label="位姿有效的未绑扎点" hidden></div>
+          <div class="line small measured" id="gr-target-summary" aria-live="polite" hidden>
+            <span id="gr-xyz"></span><span id="gr-decision"></span>
+          </div>
           <div class="dual" id="gr-pointcfg"></div>
           <div class="flow" id="gr-seq"></div>
           <div id="gr-pointctl">
@@ -160,13 +192,6 @@
         </div>
         <div id="gr-error" role="alert" hidden></div>
         </div>
-        <div id="gr-monitor" hidden>
-          <div class="line"><h2>设备反馈</h2><span id="gr-feedback-count">等待数据</span></div>
-          <div id="gr-signals"></div>
-          <div class="line"><h2>关节位置</h2><span>角度 · °</span></div>
-          <div id="gr-angles"></div>
-          <div id="gr-notice" aria-live="polite"></div>
-        </div>
       </section>
     </div>
     <div class="transport" id="gr-transport">
@@ -180,7 +205,8 @@
         <button id="gr-reset">重置场景</button>
       </div>
     </div>
-    <div id="gr-livebar" hidden><strong><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-wave"/></svg>ROS 2 监看</strong><span id="gr-livehint"></span><button id="gr-refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-refresh"/></svg>重连监看服务</button></div>
+    <div id="gr-livebar" hidden><strong><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-wave"/></svg>真机控制</strong><span id="gr-livehint"></span><button id="gr-drive-stop" class="abort" hidden disabled>停止底盘</button><button id="gr-arm-stop" class="abort" disabled>停止机械臂</button><button id="gr-refresh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#ic-refresh"/></svg>重新连接</button></div>
+    <div id="gr-vision-status" hidden><strong>视觉中心</strong><span id="gr-vision-notice" role="status"></span><span>仅推理 · 不下发运动指令</span></div>
     <div class="resetbar" id="gr-confirm" hidden>
       <span>将清除本轮位移、点位结果和操作记录。</span>
       <button id="gr-cancel">取消</button><button class="abort" id="gr-clear">确认重置</button>
@@ -201,13 +227,26 @@
       </div>
     </div>
   </div>
+  <dialog id="gr-feedback-panel" aria-labelledby="gr-feedback-title">
+    <div class="device-title">
+      <h1 id="gr-feedback-title">设备反馈</h1>
+      <button id="gr-feedback-close" aria-label="关闭设备反馈" autofocus>×</button>
+    </div>
+        <div id="gr-monitor">
+          <div class="line"><h2>信号状态</h2><span id="gr-feedback-count">等待数据</span></div>
+          <div id="gr-signals"></div>
+          <div class="line"><h2>关节位置</h2><span>角度 · °</span></div>
+          <div id="gr-angles"></div>
+          <div id="gr-notice" aria-live="polite"></div>
+        </div>
+  </dialog>
   <dialog id="gr-device-panel" aria-labelledby="gr-device-title" aria-describedby="gr-device-note">
     <div class="device-title">
-      <h1 id="gr-device-title">连接机器人</h1><span>ROS 2 · 只读监看</span>
+      <h1 id="gr-device-title">连接机器人</h1><span>ROS 2 · 设备接入</span>
       <button id="gr-device-close" aria-label="关闭连接窗口" autofocus><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
     </div>
     <div class="device-body">
-      <p id="gr-device-note">按需连接设备。机械臂只读取关节角，PLC 只读取通信状态。</p>
+      <p id="gr-device-note">相机和雷达接入后自动显示。此处直连机械臂和 PLC 仅获取反馈，运动需现场控制驱动及独立许可。</p>
       <div id="gr-device-list">
         <div class="device-row">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3"/><path d="M5 9 3 18h6l-1-8m2-4h9a2 2 0 0 1 2 2v4h-4V9h-7m9 3v4m-3 3 1-3h4l1 3M2 21h9"/></svg>
@@ -245,6 +284,9 @@
 <script src="../src/slab.js"></script>
 <script src="radar.js"></script>
 <script src="live.js"></script>
+<script src="vision.js"></script>
+<script src="manual.js"></script>
+<script src="real.js"></script>
 <script src="controls.js"></script>
 </body>
 </html>

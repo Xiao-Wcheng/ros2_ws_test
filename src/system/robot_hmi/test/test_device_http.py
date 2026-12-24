@@ -6,7 +6,7 @@ from pathlib import Path
 import sys
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from studio_bridge import HOST, PORT, StudioHandler
@@ -59,6 +59,20 @@ class DeviceHTTPTest(unittest.TestCase):
                     dict(ok, device='shell'), dict(ok, device=[]), b'!', b'a'*257, []):
             self.assertEqual(self.request(bad), 400)
         self.assertEqual(self.request(ok, mime='text/plain'), 400)
+        self.devices.change.assert_not_called()
+
+    @patch('studio_bridge.sim_ik.plan')
+    def test_offline_ik_is_local_math_only(self, solve):
+        args = dict(q_rad=[0]*6, target_mm=[-451, 0, -201], lift_mm=100)
+        route = dict(path='/api/simulation/ik', marker='simulation')
+        solve.return_value = {'ok': False, 'error': '超出执行范围'}
+        self.assertEqual(self.request(args, **route), 200)
+        solve.assert_called_once_with(args)
+        self.assertEqual(self.request(args, **route, origin='null'), 403)
+        self.assertEqual(self.request(args, path=route['path']), 403)
+        self.assertEqual(self.request(b'[]'*600, **route), 400)
+        self.assertEqual(self.request(args, **route, mime='text/plain'), 400)
+        self.assertEqual(solve.call_count, 1)
         self.devices.change.assert_not_called()
 
     def test_report_conflict_without_retry(self):

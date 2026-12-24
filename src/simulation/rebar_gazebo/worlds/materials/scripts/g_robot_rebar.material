@@ -1,0 +1,20 @@
+material GRobot/RibbedSteel
+{
+  technique
+  {
+    pass
+    {
+      ambient 0.8 0.8 0.8 1
+      diffuse 0.8 0.8 0.8 1
+      specular 0.22 0.23 0.24 1 28
+      texture_unit
+      {
+        texture g_robot_rebar.png
+        tex_address_mode wrap
+        scale 1 0.00360000
+        filtering anisotropic
+        max_anisotropy 8
+      }
+    }
+  }
+}

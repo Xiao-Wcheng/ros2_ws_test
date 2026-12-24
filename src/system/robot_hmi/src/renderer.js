@@ -85,6 +85,39 @@ function cadRaster(dataset) {
     return Math.min(255, 89 + 80*key + 28*fill + 24*facing + 43*h + 11*(1-facing));
   }
 
+  // Prime only the depth buffer. Transparent CAD pixels then reveal the steel
+  // already painted by drawSlab. Coordinates and depth are in raster pixels.
+  function crossingDepth(depth,width,height,{x,y,z,r,view},sample){
+    if(!(r>0)||!view||![x,y,z].every(Number.isFinite))return;
+    const m=view.map((v,i)=>i<12?v*sample:v);
+    const radius=r*Math.hypot(m[0],m[1],m[2]);
+    for(const axis of [0,1]){
+      const level=axis===0?z-r:z+r; // Lower X, upper Y.
+      const center=i=>m[i]*x+m[i+1]*y+m[i+2]*level+m[i+3];
+      // Scan along the dominant projected axis to visit just the bar's strip.
+      const horizontal=Math.abs(m[axis])>=Math.abs(m[axis+4]);
+      const a=horizontal?0:4,b=4-a;
+      const length=Math.hypot(m[axis],m[axis+4]);
+      if(length<1e-9)continue;
+      const u=m[axis+a]/length,v=m[axis+b]/length,slope=m[axis+8]/length;
+      const cu=center(a)-.5,cv=center(b)-.5,cz=center(8);
+      const span=radius/Math.abs(u),stretch=Math.hypot(1,slope);
+      const major=horizontal?width:height,minor=horizontal?height:width;
+      for(let i=0;i<major;i++){
+        const di=i-cu,mid=cv+di*v/u;
+        const lo=Math.max(0,Math.ceil(mid-span)),hi=Math.min(minor-1,Math.floor(mid+span));
+        for(let j=lo;j<=hi;j++){
+          const dj=j-cv,along=di*u+dj*v,across=dj*u-di*v;
+          // At fixed screen XY the front root of the ray/cylinder quadratic
+          // is the axis depth plus a foreshortened circular cross section.
+          const front=cz+slope*along+stretch*Math.sqrt(Math.max(0,radius*radius-across*across));
+          const k=horizontal?j*width+i:i*width+j;
+          if(front>depth[k])depth[k]=front;
+        }
+      }
+    }
+  }
+
   function drawCAD(ctx, width, height, matrices, dark, antialias=true, options={}) {
     if (width < 1 || height < 1) return;
     const {focal,guides}=options;
@@ -106,6 +139,7 @@ function cadRaster(dataset) {
     const {image,pixels,depth}=buf;
     pixels.fill(0);
     depth.fill(-Infinity);
+    if(options.steel&&!focal)crossingDepth(depth,width,height,options.steel,sample>1.1?sample:1);
     for (const part of parts) {
       const {group, p, f, normal, face, smooth, v, lighting, colors} = part;
       const m = matrices[group], lut = colors[dark ? 1 : 0];

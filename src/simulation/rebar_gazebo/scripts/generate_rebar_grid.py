@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Generate the Gazebo Classic rebar field from one deterministic source."""
 
-from math import pi
+from math import cos, pi, sin, tan
 from pathlib import Path
+import struct
 from typing import Iterable, Tuple
+import zlib
 
 
 FIELD_LENGTH = 5.0
-REBAR_DIAMETER = 0.008
+REBAR_DIAMETER = 0.006
+CLEARANCE = 0.025  # underside of the lower rod to top of the plate
 REBAR_PITCH = 0.150
+RIB_PITCH = 0.0045
+RIB_HEIGHT = 0.00035  # visual relief only
+RIB_ANGLE = pi/3
+TILE_RIBS = 4
 GROUND_LENGTH = 7.0
 GROUND_THICKNESS = 0.020
 GROUND_CENTER_X = 2.5
@@ -112,8 +119,58 @@ def box_model(
 """
 
 
+def rib_texture() -> bytes:
+    """Bake a seamless steel relief tile using only Python's standard library."""
+    size = 128
+    pixels = bytearray()
+    for row in range(size):
+        pixels.append(0)  # PNG row filter
+        axial = RIB_PITCH*TILE_RIBS*(row+.5)/size
+        for col in range(size):
+            # Mirror each half circumference to reverse the opposing ribs.
+            u = (col+.5)/size
+            arc = min(u, 1-u)*pi*REBAR_DIAMETER
+            distance = (axial - arc/tan(RIB_ANGLE) + RIB_PITCH/2) % RIB_PITCH - RIB_PITCH/2
+            phase = pi*min(1, max(-1, distance/.00075))
+            slope = RIB_HEIGHT*pi/.0015*sin(phase)
+            steel = round(87 + 11*(1+cos(phase)) + 62*slope)
+            pixels.extend((steel, steel+8, steel+15))
+
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind+data))
+
+    header = struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', header)
+            + chunk(b'IDAT', zlib.compress(pixels, 9)) + chunk(b'IEND', b''))
+
+
+def rib_material() -> str:
+    """Gazebo Classic cylinder UVs run around the bar in U and along it in V."""
+    return f"""material GRobot/RibbedSteel
+{{
+  technique
+  {{
+    pass
+    {{
+      ambient 0.8 0.8 0.8 1
+      diffuse 0.8 0.8 0.8 1
+      specular 0.22 0.23 0.24 1 28
+      texture_unit
+      {{
+        texture g_robot_rebar.png
+        tex_address_mode wrap
+        scale 1 {RIB_PITCH*TILE_RIBS/FIELD_LENGTH:.8f}
+        filtering anisotropic
+        max_anisotropy 8
+      }}
+    }}
+  }}
+}}
+"""
+
+
 def rebar_visual(name: str, x: float, y: float, z: float, roll: float, pitch: float) -> str:
-    """Round bars, visual only. The motion bridge controls support height."""
+    """Visual ribs on nominal cylinders. The motion bridge controls support height."""
     return f"""
         <visual name="{name}">
           <pose>{x:.4f} {y:.4f} {z:.4f} {roll:.12f} {pitch:.12f} 0</pose>
@@ -121,9 +178,11 @@ def rebar_visual(name: str, x: float, y: float, z: float, roll: float, pitch: fl
             <cylinder><radius>{REBAR_DIAMETER/2}</radius><length>{FIELD_LENGTH}</length></cylinder>
           </geometry>
           <material>
-            <ambient>0.16 0.19 0.21 1</ambient>
-            <diffuse>0.27 0.31 0.35 1</diffuse>
-            <specular>0.35 0.38 0.4 1</specular>
+            <script>
+              <uri>file://worlds/materials/scripts</uri>
+              <uri>file://worlds/materials/textures</uri>
+              <name>GRobot/RibbedSteel</name>
+            </script>
           </material>
         </visual>
 """
@@ -135,11 +194,11 @@ def build_rebar_grid_model() -> str:
     radius = REBAR_DIAMETER / 2
     centre = FIELD_LENGTH / 2
     visuals = [
-        rebar_visual(f"rebar_x_{i:03d}", centre, i*REBAR_PITCH, radius, 0.0, pi/2)
+        rebar_visual(f"rebar_x_{i:03d}", centre, i*REBAR_PITCH, CLEARANCE + radius, 0.0, pi/2)
         for i in range(count)
     ]
     visuals.extend(
-        rebar_visual(f"rebar_y_{i:03d}", i*REBAR_PITCH, centre, 3*radius, -pi/2, 0.0)
+        rebar_visual(f"rebar_y_{i:03d}", i*REBAR_PITCH, centre, CLEARANCE + 3*radius, -pi/2, 0.0)
         for i in range(count)
     )
 
@@ -247,6 +306,11 @@ def write_world_files(world_dir: Path) -> Tuple[Path, Path]:
     if sdf_path.exists() or sdf_path.is_symlink():
         if not world_path.exists() or not sdf_path.samefile(world_path):
             raise FileExistsError(f"Refusing to overwrite an independent SDF: {sdf_path}")
+    material_dir = world_dir / 'materials'
+    for folder in ('scripts', 'textures'):
+        (material_dir / folder).mkdir(parents=True, exist_ok=True)
+    (material_dir / 'scripts/g_robot_rebar.material').write_text(rib_material(), encoding='utf-8')
+    (material_dir / 'textures/g_robot_rebar.png').write_bytes(rib_texture())
     world_path.write_text(world_xml, encoding="utf-8")
     if not sdf_path.exists():
         sdf_path.symlink_to(world_path.name)

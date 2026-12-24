@@ -58,6 +58,61 @@ class DevicesTest(unittest.TestCase):
         self.manager.change(key, 'connect')
         return self.manager.children[key]
 
+    def test_auto_camera_matches_before_spawn_and_forgets_on_disconnect(self):
+        capture = self.manager.factory_capture = Mock()
+        binding = {'camera': {'serial': '123456789012'}}
+        capture.probe_camera.return_value = binding
+        arm = self.manager.command('arm')
+        self.assertIn('publish_vision_pose:=true', arm)
+        self.assertIn('allow_motion:=false', arm)
+        self.connect('camera')
+        capture.probe_camera.assert_called_once_with()
+        args = self.spawn.call_args[0][0]
+        self.assertIn('serial_no:=_123456789012', args)
+        self.assertIn('enable_infra2:=true', args)
+        capture.bind_camera.assert_called_with(binding)
+        self.assertFalse(self.manager.probing)
+        self.manager.change('camera', 'disconnect')
+        capture.bind_camera.assert_called_with(None)
+        self.assertIsNone(self.manager.pose_serial)
+
+    def test_failed_factory_probe_never_starts_a_camera(self):
+        capture = self.manager.factory_capture = Mock()
+        capture.probe_camera.side_effect = ValueError('基线不匹配')
+        with self.assertRaisesRegex(ValueError, '基线'):
+            self.connect('camera')
+        self.assertFalse(self.manager.probing)
+        self.assertIsNone(self.manager.pose_serial)
+        self.spawn.assert_not_called()
+        capture.bind_camera.assert_not_called()
+
+    def test_camera_ownership_rechecked_after_metadata_read(self):
+        capture = self.manager.factory_capture = Mock()
+
+        def probe():
+            with self.assertRaisesRegex(ValueError, '正在核对'):
+                self.connect('camera')
+            self.node.count_publishers.return_value = 1
+            return {'camera': {'serial': '123456789012'}}
+
+        capture.probe_camera.side_effect = probe
+        with self.assertRaisesRegex(ValueError, '阻止重复'):
+            self.connect('camera')
+        self.spawn.assert_not_called()
+        capture.bind_camera.assert_not_called()
+        self.assertFalse(self.manager.probing)
+
+    def test_verified_calibration_enables_read_only_poses_and_synchronized_ir(self):
+        self.manager.pose_serial = '123456789012'
+        arm = self.manager.command('arm')
+        self.assertIn('allow_motion:=false', arm)
+        self.assertIn('publish_vision_pose:=true', arm)
+        camera = self.manager.command('camera')
+        for token in ('serial_no:=_123456789012', 'enable_infra1:=true', 'enable_infra2:=true',
+                      'depth_module.infra_profile:=640,480,30', 'depth_module.infra1_format:=Y8',
+                      'depth_module.infra2_format:=Y8', 'enable_sync:=true', 'enable_depth:=false'):
+            self.assertIn(token, camera)
+
     def test_four_fixed_commands_use_only_project_inputs(self):
         expected = {
             'arm': ['/fake/arm_control/arm_driver', '--ros-args', '-p', 'mode:=hardware',
@@ -68,6 +123,7 @@ class DevicesTest(unittest.TestCase):
             'camera': ['/fake/realsense2_camera/realsense2_camera_node', '--ros-args',
                        '-r', '__ns:=/camera', '-r', '__node:=camera', '-p', 'camera_name:=camera',
                        '-p', 'device_type:=d435i', '-p', 'enable_color:=true',
+                       '-p', 'rgb_camera.color_profile:=1280,720,30',
                        '-p', 'enable_depth:=false', '-p', 'enable_gyro:=false',
                        '-p', 'enable_accel:=false', '-p', 'publish_tf:=false'],
             'scan': ['/fake/ydlidar_ros2_driver/ydlidar_ros2_driver_node', '--ros-args',
@@ -110,6 +166,7 @@ class DevicesTest(unittest.TestCase):
         for key, topic in [('arm', '/arm/joint_states'), ('arm', '/arm/status'),
                            ('scan', '/scan'), ('scan', '/scan_raw'), ('scan', '/studio/scan_raw'),
                            ('plc', '/plc_status'), ('plc', '/studio/plc_status'),
+                           ('plc', '/studio/plc_trigger'),
                            ('camera', devices.COLOR)]:
             self.node.count_publishers.side_effect = lambda name: int(name == topic)
             with self.subTest(topic=topic):
@@ -163,6 +220,23 @@ class DevicesTest(unittest.TestCase):
         self.assertFalse(self.manager.view()['scan']['stopping'])
         self.assertFalse(self.manager.view()['scan']['error'])
         self.spawn.assert_called_once()
+
+    def test_plc_session_clears_private_samples_on_disconnect_and_exit(self):
+        for shutdown in ('disconnect', 'exit'):
+            self.cache.put('binding', mode='observe', feedback_valid=True, trigger=True)
+            child = self.connect('plc')
+            self.assertTrue(self.cache.state()['plc']['local'])
+            self.assertIsNone(self.cache.state()['binding']['trigger'])
+            self.cache.put('plc', status='CONNECTED')
+            self.cache.put('plc_trigger', trigger=True)
+            self.assertIs(self.cache.state()['plc_trigger']['trigger'], True)
+            if shutdown == 'disconnect':
+                self.manager.change('plc', 'disconnect')
+                self.assertIsNone(self.cache.state()['plc_trigger']['trigger'])
+            child.poll.return_value = 0
+            self.manager.tick()
+            self.assertFalse(self.cache.state()['plc']['local'])
+            self.assertIsNone(self.cache.state()['plc_trigger']['trigger'])
 
     def test_startup_requires_feedback_and_fault_is_not_connected(self):
         child = self.connect('plc')

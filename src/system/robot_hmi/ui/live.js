@@ -14,6 +14,16 @@ function armDisplay(home) {
   };
 }
 
+// Inputs are freshness-filtered except the ownership flag. A missing reading
+// never hands a private monitor session over to another source.
+function fieldTrigger(local,heartbeat,sample,binding) {
+  if(heartbeat&&heartbeat.status!=='CONNECTED')return null;
+  if(local)return heartbeat&&typeof sample?.trigger==='boolean'?sample.trigger:null;
+  if(!['observe','hardware','trigger_only'].includes(binding?.mode)||
+     binding.feedback_valid!==true||typeof binding.trigger!=='boolean')return null;
+  return binding.trigger;
+}
+
 // The connection dialog only manages the four preset feedback drivers.
 // It never receives simulator commands or target joint positions.
 function devicePanel(get,put,served){
@@ -42,18 +52,19 @@ function devicePanel(get,put,served){
     put('device-error',errors.filter(Boolean).join('\n'));
     get('device-error').hidden=!get('device-error').textContent;
     summary.textContent=rows?count+' / 4 有效反馈 · 关闭窗口后保留连接':
-      !served?'直接打开文件仅支持离线仿真':message?'监看服务不可用':'正在读取设备状态…';
+      !served?'直接打开文件仅支持离线仿真':message?'Studio 服务不可用':'正在读取设备状态…';
   }
   async function sync(key,action){
     if(!panel.open||!served||pending)return;
     clearTimeout(timer);
     const id=++version, abort=new AbortController();
-    const alarm=setTimeout(()=>abort.abort(),3000);
+    const probing=key==='camera'&&action==='connect';
+    const alarm=setTimeout(()=>abort.abort(),probing?23000:3000);
     const options={cache:'no-store',signal:abort.signal};
     if(key){
       pending=true;problem='';
       for(const k of keys)get('link-'+k).disabled=true;
-      put('state-'+key,action==='connect'?'正在连接':'正在断开');
+      put('state-'+key,probing?'正在读取相机参数':action==='connect'?'正在连接':'正在断开');
       options.method='POST';
       options.headers={'Content-Type':'application/json','X-Studio-Request':'devices'};
       options.body=JSON.stringify({device:key,action});
@@ -71,7 +82,7 @@ function devicePanel(get,put,served){
       if(!keys.every(k=>data[k]&&typeof data[k].ready==='boolean'))throw new Error();
       pending=false;lastRows=data;display(data,problem);
     }catch{
-      if(id===version)display(null,'无法读取连接状态，请检查 xiao 主机上的 Studio 服务。');
+      if(id===version)display(null,'无法读取连接状态，请检查 目标主机上的 Studio 服务。');
     }finally{
       clearTimeout(alarm);
       if(key)pending=false;
@@ -102,9 +113,9 @@ async function readWristJpeg(response,cam){
 }
 
 function studioMonitor(get, put, redraw) {
-  const served=['http:','https:'].includes(location.protocol);
+  const served=['http:','https:'].includes(location.protocol)&&document.documentElement?.dataset?.offline!=='true';
   const image=get('image'), angles=[],signals=[];
-  const ttl={camera:1,scan:1,pose:1,arm:.5,binding:2,plc:5,map:8};
+  const ttl={camera:1,scan:1,pose:1,arm:.5,binding:2,plc:5,plc_trigger:.55,map:8};
   const phases={IDLE:'空闲',WAIT_BUSY:'等待响应',BUSY:'执行中',SUCCEEDED:'程序完成',FAULT:'故障',UNCONFIRMED:'待人工核验',OPERATOR_CONFIRMED:'人工已核验'};
   const sources=['机械臂','底盘定位','激光雷达','腕部彩色图','PLC 通信','绑扎状态','触发位 M62.0'];
   const visualArm=armDisplay(studioK.home);
@@ -148,16 +159,15 @@ function studioMonitor(get, put, redraw) {
     return v;
   }
   function layout(){
-    const sensor=state.primary==='model'?(state.mode===1?'camview':'mapview'):state.primary;
-    const inset=state.active&&(state.primary!=='model'||
-      (sensor==='camview'?!!state.camera:!!(state.scan||state.pose)));
+    let side=0;
     for(const k of ['model','camview','mapview']){
-      const view=get(k);
-      view.hidden=k!=='model'&&(!inset||k!==sensor);
-      view.classList.toggle('inset',state.active&&!view.hidden&&k!==state.primary);
+      const view=get(k),secondary=state.active&&k!==state.primary;
+      view.hidden=k!=='model'&&!state.active;
+      view.classList.toggle('inset',secondary);
+      view.classList.toggle('top-feed',secondary&&side++===0);
     }
-    state.hasInset=inset;
-    get('model').parentElement.classList.toggle('with-inset',inset);
+    state.hasInset=false;
+    get('model').parentElement.classList.toggle('live-stage',state.active);
     get('photo').hidden=get('scan').hidden=!state.active;
     get('photo').setAttribute('aria-pressed',String(state.primary==='camview'));
     get('scan').setAttribute('aria-pressed',String(state.primary==='mapview'));
@@ -191,6 +201,10 @@ function studioMonitor(get, put, redraw) {
     const held=state.visual.kind==='held';
     layout();
     const plc=fresh('plc'),b=fresh('binding'),grid=fresh('map');
+    const aged=v=>v&&({...v,age_s:v.age_s+(now()-stamp)/1000});
+    state.telemetry=last?{source:'ros2',arm:aged(arm),plc:aged(plc)||{fresh:false,local:last.plc?.local},
+      plc_trigger:aged(fresh('plc_trigger')),binding:aged(b),camera:aged(cam)}:null;
+    state.onFeedback?.();
     const mock=b?.mode?.startsWith('mock');
     const cameraOK=cam&&frame&&now()-frame.stamp<1000;
     if(!cameraOK&&imgURL)hideFrame();
@@ -201,26 +215,31 @@ function studioMonitor(get, put, redraw) {
     show(2,scan?scan.points.length+' 点':'无扫描',!!scan);
     show(3,cameraOK?frame.width+' × '+frame.height:cam?'等待解码':'无图像',!!cameraOK);
     show(4,plc?({CONNECTED:'已连接',FAULT:'故障',DISCONNECTED:'断开'}[plc.status]||'未知'):'无心跳',plc?.status==='CONNECTED');
-    show(5,b?(mock?'模拟源 · 未采用':phases[b.phase]||'未知'):'无反馈',!!b&&!mock&&b.phase!=='FAULT');
-    show(6,b&&!mock&&typeof b.trigger==='boolean'?(b.trigger?'1 · 已置位':'0 · 低电平'):'无有效读数',!!b&&!mock&&b.feedback_valid);
+    const local=last?.plc?.local===true;
+    const bit=fieldTrigger(local,plc,fresh('plc_trigger'),b),valid=bit!==null;
+    const noResult=local||(b?.mode==='trigger_only'&&b.phase==='SUCCEEDED');
+    const phase=b?(mock?'模拟源 · 未采用':phases[b.phase]||'未知'):'无反馈';
+    show(5,noResult?'仅有触发位':phase,!noResult&&valid&&b.phase!=='FAULT');
+    show(6,valid?(bit?'1 · 已置位':'0 · 低电平'):'未知',valid);
+    signals[6].title=valid?(local?'来自 PLC 只读采样':'来自 ROS 绑扎反馈')+'，低电平不能证明绑扎完成':'没有有效的现场触发位读数';
     put('feedback-count',signals.filter(n=>n.classList.contains('on')).length+' / '+signals.length+' 路有效');
     angles.forEach((n,i)=>{
       n.textContent=arm?(arm.q[i]*180/Math.PI).toFixed(2)+'°':'—';
       const [min,max]=studioK.limits[i];
       n.parentElement.style.setProperty('--position',arm?(100*(arm.q[i]-min)/(max-min)).toFixed(2)+'%':'0%');
     });
-    put('connection',state.online?'监看服务在线':'监看服务离线');
+    put('connection',state.online?'Studio 服务在线':'Studio 服务离线');
     get('connection').classList.toggle('on',state.online);
-    const notice=!served?'当前为本地文件。请从 xiao 主机的 Studio 服务打开监看页面。':
-      !state.online?(held?'服务中断，模型保留上次姿态。当前关节角未知。':'等待本机只读服务响应，模型显示 HOME 参考姿态。'):
+    const notice=!served?'当前为本地文件。请从 目标主机的 Studio 服务打开真机控制。':
+      !state.online?(held?'服务中断，模型保留上次姿态。当前关节角未知。':'等待本机服务响应，模型显示 HOME 参考姿态。'):
       [scan?'仅叠加同坐标系地图。里程位置可能包含估计值。':'请检查 /scan 及雷达到底盘的坐标变换。',
        cam?'腕部视角随末端移动。触发位复位后仍需核验绑扎结果。':'等待 D435i 彩色话题，请核对驱动与话题配置。',
        arm?'六轴角度来自机械臂反馈，枪口和相机随法兰运动。':held?'反馈已中断。模型保留上次有效姿态，当前关节角未知。':'正在显示 HOME 参考姿态。收到有效六轴反馈后自动同步。'][state.mode];
     put('notice',notice);
-    put('latest',state.online?'数据来自当前 ROS 域，需核实传感器与定位来源。':'仅接收反馈，不控制机器人。');
-    put('livehint',!served?'未启动 ROS 服务 · 直接打开文件仅支持离线操作':!state.online?'等待 127.0.0.1 的只读服务':
+    put('latest',state.online?'数据来自当前 ROS 域，需核实传感器与定位来源。':'控制服务未连接。');
+    put('livehint',!served?'未启动 ROS 服务 · 直接打开文件仅支持离线操作':!state.online?'等待 127.0.0.1 的服务':
       '机械臂'+(arm?'同步':held?'反馈中断':'未连接')+' · 底盘'+(pose?'定位更新':'定位缺失')+' · 腕部'+(cameraOK?'图像更新':'无新图像')+' · 雷达'+(scan?'扫描更新':'无扫描'));
-    put('records','无控制输出');
+    put('records','现场反馈');
     draw();
   }
   async function request(path,format,timeout=850){
@@ -271,8 +290,8 @@ function studioMonitor(get, put, redraw) {
       if(data.source!=='ros2')throw new Error('Unexpected source');
       stamp=started;last=data;state.online=true;
       const cam=fresh('camera'),grid=fresh('map');
-      if(cam&&(state.primary==='camview'||(state.primary==='model'&&state.mode===1)))getImage(cam,id);
-      if(grid&&(state.primary==='mapview'||(state.primary==='model'&&state.mode!==1)))getMap(grid,id);
+      if(cam)getImage(cam,id);
+      if(grid)getMap(grid,id);
     }catch{
       if(id!==generation)return;
       state.online=false;last=null;map=null;hideFrame();
@@ -284,6 +303,7 @@ function studioMonitor(get, put, redraw) {
   }
   function connect(active) {
     clearTimeout(timer);clearInterval(watchdog);generation++;
+    state.telemetry=null;
     state.active=active;state.online=false;last=null;map=null;tracked=null;
     imageBusy=mapBusy=false;hideFrame();
     state.arm=state.pose=state.scan=state.camera=state.grid=null;

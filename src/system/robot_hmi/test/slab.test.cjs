@@ -16,7 +16,7 @@ function render(project, camera=false, results={}, dark=false,extra={}) {
   };
   const ctx={
     canvas:{width:640,height:360},
-    save(){}, restore(){}, beginPath(){}, closePath(){}, fillRect(){}, fill(){}, stroke(){},
+    save(){}, restore(){}, clip(){}, beginPath(){}, closePath(){}, fillRect(){}, fill(){}, stroke(){},
     moveTo(x,y){paths.push(current=[]);point(x,y)}, lineTo:point,
     createLinearGradient(){return {addColorStop(){}}},
   };
@@ -77,4 +77,20 @@ test('only confirmed ties change the projected wrist frame, independent of the U
   assert.ok(after.length>before.length);
   for(const p of after.slice(before.length))
     for(const [x,y] of p)assert.ok(Math.hypot(x-320,y-180)<45);
+});
+
+
+test('inclined ribs wrap the 6 mm bar at fixed physical pitch in the scene and both lenses',()=>{
+  for (const [camera,infrared] of [[false,false],[true,false],[true,true]]){
+    const cut=dx=>render((x,y,z)=>[x+dx,y,100],camera,{},false,{diameter:6,infrared})
+      .filter(p=>p.length===10&&Math.abs(p[0][1]-150)<4&&Math.abs(p[0][1]-p[4][1])>5)
+      .filter(p=>p[0][0]>80&&p[0][0]<300);
+    const bars=cut(0);
+    assert.ok(bars.length>=90);
+    const [first,next]=bars;
+    assert.ok(Math.abs(first[0][0]-first[4][0])>3);
+    assert.ok(Math.abs(next[0][0]-first[0][0]-4.5)<1e-6);
+    const moved=cut(1.2);
+    assert.ok(moved.some(p=>Math.abs(p[0][0]-bars[5][0][0]-1.2)<1e-6));
+  }
 });

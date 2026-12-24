@@ -19,7 +19,7 @@ pkg-config --modversion realsense2
 | `ros-humble-realsense2-camera` | 4.59.2 | ROS 2 相机节点、组件、参数和启动文件，入口在 `humble/share/realsense2_camera/launch/rs_launch.py` |
 | `ros-humble-realsense2-camera-msgs` | 4.59.2 | ROS 消息、服务及类型支持库，接口在 `humble/share/realsense2_camera_msgs/` |
 
-`humble/PACKAGES.txt` 记录完整包版本。许可证及原包版权信息位于 `humble/share/doc/`。本机文件来自 Ubuntu 22.04 amd64 软件包，使用系统 ROS 2 Humble、Python 3.10 和基础库。相机专用配置和后续集成工作留在 [camera_driver](../../src/perception/camera_driver/)。
+`humble/PACKAGES.txt` 记录完整包版本。许可证及原包版权信息位于 `humble/share/doc/`。本机文件来自 Ubuntu 22.04 amd64 软件包，使用系统 ROS 2 Humble、Python 3.10 和基础库。相机接入与双目参数核对见 [Studio 标定说明](../../src/system/robot_hmi/config/README.md)。
 
 ## 维护
 

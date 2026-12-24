@@ -27,7 +27,7 @@ class ArmNode final : public rclcpp::Node {
   std::unique_ptr<Device> device_;
   std::unique_ptr<Controller> arm_;
   rclcpp::Publisher<JointState>::SharedPtr joints_;
-  rclcpp::Publisher<PoseStamped>::SharedPtr flange_;
+  rclcpp::Publisher<PoseStamped>::SharedPtr flange_,base_abc_,abc_offset_;
   rclcpp::Publisher<String>::SharedPtr status_;
   rclcpp::Service<Enable>::SharedPtr enable_;
   rclcpp::Service<Stop>::SharedPtr stop_;
@@ -47,6 +47,19 @@ class ArmNode final : public rclcpp::Node {
     msg.data=out.str();
     status_->publish(msg);
   }
+  static PoseStamped stamped(const Pose& p,const char* frame,int64_t ns) {
+    PoseStamped msg;
+    msg.header.stamp=rclcpp::Time(ns,RCL_SYSTEM_TIME);
+    msg.header.frame_id=frame;
+    msg.pose.position.x=p.x;
+    msg.pose.position.y=p.y;
+    msg.pose.position.z=p.z;
+    msg.pose.orientation.x=p.qx;
+    msg.pose.orientation.y=p.qy;
+    msg.pose.orientation.z=p.qz;
+    msg.pose.orientation.w=p.qw;
+    return msg;
+  }
   void poll() {
     if (arm_->tick()) {
       const auto& s=arm_->feedback();
@@ -55,6 +68,11 @@ class ArmNode final : public rclcpp::Node {
       msg.name=names;
       msg.position.assign(s.position.begin(),s.position.end());
       joints_->publish(msg);
+      if (base_abc_ && s.vision && !arm_->failed() && !s.busy && !arm_->moving()) {
+        const auto& sample=*s.vision;
+        base_abc_->publish(stamped(sample.base_to_abc,"Base",sample.stamp_ns));
+        abc_offset_->publish(stamped(sample.tip_to_abc,"Arm_Tip",sample.stamp_ns));
+      }
       if (s.flange) {
         PoseStamped pose;
         pose.header.stamp=msg.header.stamp;
@@ -95,7 +113,14 @@ public:
 #ifdef ARM_BUILD_SDK
       if (get_parameter("use_sim_time").as_bool())
         throw std::invalid_argument("hardware requires real timestamps");
-      device_=std::make_unique<Realman>(ip,port);
+      const bool vision=setting<bool>("publish_vision_pose",false);
+      if (vision && policy.allow_motion)
+        throw std::invalid_argument("vision feedback requires read-only hardware mode");
+      device_=std::make_unique<Realman>(ip,port,vision);
+      if (vision) {
+        base_abc_=create_publisher<PoseStamped>("~/base_abc_pose",5);
+        abc_offset_=create_publisher<PoseStamped>("~/abc_offset",5);
+      }
 #else
       (void)ip;
       (void)port;

@@ -1,4 +1,4 @@
-# Use: source /home/xiao/G-Robot/setup.bash
+# Use: source ~/G-Robot/setup.bash
 # This only selects dependencies and any built workspace. It starts no nodes.
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
     echo 'Use source setup.bash in a Bash shell.' >&2

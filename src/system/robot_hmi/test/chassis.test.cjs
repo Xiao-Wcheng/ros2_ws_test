@@ -1,3 +1,4 @@
+const {capture}=require('./detection_fixture.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
@@ -32,8 +33,8 @@ test('wheel axes stay fixed, angle is signed distance over each rolling radius',
   e.advance(.5);
   const m=e.frames(e.s.q);
   for(let i=0;i<4;i++){
-    // 25 mm slot root, 5/27 flank, a 4 mm radius round bar.
-    const f=m[i+7], angle=-25/(i%2?25:25.13488);
+    // 25 mm slot root, 5/27 flank, a 3 mm radius round bar.
+    const f=m[i+7], angle=-25/(i%2?25:25.101161);
     near(f[3],i%2?-8:251.5);near(f[7],i<2?-150:150);
     near(f[11],-284.2);near(f[4],Math.cos(angle),.0001);near(f[8],Math.sin(angle),.0001);
   }
@@ -56,7 +57,7 @@ test('each bar gets a complete support cycle, feet stay planted as the body move
       e.advance(.5);
       const support=e.frames(e.s.q);
       assert.ok(support[0][11]>0);
-      near(support[12][11]-start[12][11],-28.318,.1);
+      near(support[12][11]-start[12][11],-28.301,.1);
       near(support[6][11]-start[6][11],support[0][11]);
       const foot=e.s.x+support[12][3];
       for(let i=0;i<4;i++){
@@ -116,9 +117,10 @@ test('the two V grooves track one upper longitudinal bar, then land N bars away 
         const w=f[group];
         near(e.s.x+w[3]-30*w[2],worldX);
         // Circle-to-flank perpendicular distance = nominal bar radius.
-        near((w[11]-25-(e.scene.z+4))/Math.hypot(1,5/27),4,.001);
+        near((w[11]-25-(e.scene.z+3))/Math.hypot(1,5/27),3,.001);
       }
       near(f[9][7]-f[7][7],300);
+      assert.equal(e.target(),null);capture(e);assert.ok(e.select(0));
       near(e.target().wx,worldX+300);near(e.target().z,e.scene.z);
     }
     verify(0);e.step('forward');e.advance(3);verify(0);
@@ -128,9 +130,11 @@ test('the two V grooves track one upper longitudinal bar, then land N bars away 
     e.step(sign>0?'left':'right');e.advance(100);verify(0);
   }
 });
-test('the six targets sit on the slab, out of bounds steps are declined',()=>{
+test('recognized targets sit on the slab, out of bounds steps are declined',()=>{
   const e=make();
   assert.equal(e.scene.length,5000);
+  capture(e);
+  assert.equal(e.points().length,6);
   for(const p of e.points()){
     near((p.wx-e.scene.x0)%150,0);near((p.wy-e.scene.y0)%150,0);
   }

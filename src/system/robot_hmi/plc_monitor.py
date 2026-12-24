@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the two chassis heartbeat bytes for Studio, without a command bridge.
+"""Read the chassis heartbeat and binding trigger for Studio.
 
 Run from the ROS environment with --ip <PLC IPv4>. The project profile uses
 192.168.1.1, Snap7 TCP 102, rack 0, slot 1. CONNECTED only means both bytes
@@ -13,10 +13,13 @@ from pathlib import Path
 import signal
 import sys
 from threading import Event
+import time
 
 
 # Keep the monitor separate from the real command bridge's /plc_status.
 STATUS = '/studio/plc_status'
+TRIGGER = '/studio/plc_trigger'
+HEARTBEAT_NS, SAMPLE_NS = 2_000_000_000, 100_000_000
 NODE = 'studio_plc_monitor'
 ROOT = Path(__file__).resolve().parents[3]
 S7_AREA_MK, S7_WL_BYTE = 0x83, 0x02
@@ -72,17 +75,33 @@ def probe(lib, handle):
     return horizontal.value in (0, 1)
 
 
+def read_trigger(lib, handle, sampled_at):
+    # M62.0 alone is meaningful. A failed read cannot establish a low level.
+    value = ct.c_uint8()
+    try:
+        check(lib.Cli_ReadArea(handle, S7_AREA_MK, 0, 62, 1, S7_WL_BYTE,
+                               ct.byref(value)), 'read MB62')
+    except OSError:
+        return 'unknown'
+    return f'{value.value & 1};{sampled_at}'
+
+
+class SourceConflict(RuntimeError):
+    """Another node also owns PLC feedback."""
+
+
 def exclusive(node, expected):
     names = node.get_node_names()
     return ('s7_plc_bridge' not in names and names.count(NODE) == 1
             and not node.count_publishers('/chassis_command_ack')
             and not node.count_publishers('/plc_status')
-            and node.count_publishers(STATUS) == expected)
+            and node.count_publishers(STATUS) == expected
+            and node.count_publishers(TRIGGER) == expected)
 
 
 def check_source(node, expected):
     if not exclusive(node, expected):
-        raise RuntimeError('PLC bridge or overlapping status source detected')
+        raise SourceConflict('PLC bridge or overlapping feedback source detected')
 
 
 def monitor(node, message, lib, ip, wait):
@@ -93,37 +112,57 @@ def monitor(node, message, lib, ip, wait):
         return
     check_source(node, 0)
     output = node.create_publisher(message, STATUS, 1)
+    trigger = node.create_publisher(message, TRIGGER, 1)
     if wait(0.2):
         return
     check_source(node, 1)
     handle = ct.c_size_t(lib.Cli_Create())
-    if not handle.value:
-        raise OSError('Snap7 client creation failed')
     connected = False
     final = 'DISCONNECTED'
     try:
+        if not handle.value:
+            raise OSError('Snap7 client creation failed')
         # Local client timeouts only. Snap7 uses TCP port 102 by default.
         timeout = ct.c_int32(800)
         for param in (PING_TIMEOUT, SEND_TIMEOUT, RECV_TIMEOUT):
             check(lib.Cli_SetParam(handle, param, ct.byref(timeout)), 'client timeout')
         check(lib.Cli_ConnectTo(handle, address, 0, 1), 'connect')
         connected = True
+        next_probe = next_trigger = 0
         while not wait(0):
             check_source(node, 1)
-            if not probe(lib, handle):
-                final = 'FAULT'
-                raise RuntimeError('Unexpected MB600 bits. Check the PLC completion contract.')
-            if wait(0):
+            now = time.monotonic_ns()
+            if now >= next_probe:
+                next_probe = now + HEARTBEAT_NS
+                if not probe(lib, handle):
+                    final = 'FAULT'
+                    raise RuntimeError('Unexpected MB600 bits. Check the PLC completion contract.')
+                if wait(0):
+                    break
+                check_source(node, 1)
+                output.publish(message(data='CONNECTED'))
+            # Use the start of the read, so a slow response still ages correctly.
+            sampled_at = time.monotonic_ns()
+            if sampled_at >= next_trigger:
+                next_trigger = sampled_at + SAMPLE_NS
+                sample = read_trigger(lib, handle, sampled_at)
+                if wait(0):
+                    break
+                check_source(node, 1)
+                trigger.publish(message(data=sample))
+            delay = min(next_probe, next_trigger) - time.monotonic_ns()
+            if delay > 0 and wait(delay / 1e9):
                 break
-            check_source(node, 1)
-            output.publish(message(data='CONNECTED'))
-            if wait(2.0):
-                break
+    except SourceConflict:
+        final = None
+        raise
     finally:
         if connected:
             lib.Cli_Disconnect(handle)
-        lib.Cli_Destroy(ct.byref(handle))
-        if exclusive(node, 1):
+        if handle.value:
+            lib.Cli_Destroy(ct.byref(handle))
+        if final and exclusive(node, 1):
+            trigger.publish(message(data='unknown'))
             output.publish(message(data=final))
 
 

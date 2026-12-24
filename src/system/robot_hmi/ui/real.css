@@ -1,0 +1,51 @@
+/* The real console intentionally shares the simulation's fields, axes and pad. */
+#gr-real{position:relative;min-height:0;display:flex;flex-direction:column;gap:var(--gap);padding-bottom:var(--gap)}
+#gr-real .pane{padding-bottom:0}
+#gr-real .axis output{white-space:nowrap}
+#gr-r-status,#gr-real .fine{
+  font-size:13px;line-height:1.5;overflow-wrap:anywhere;white-space:pre-line
+}
+#gr-r-status{
+  margin:0 var(--pad);padding:var(--row) 0 0;border-top:1px solid var(--line);color:var(--sub)
+}
+#gr-r-status[data-error=true],#gr-r-bit[data-high=true]{color:var(--warn)}
+#gr-real .pad button{padding-inline:2px}
+#gr-real .pad button small{font-weight:500}
+#gr-r-chassis_stop{margin-top:var(--gap);width:100%}
+#gr-r-tie .r-gun{padding-top:var(--gap);margin-top:var(--gap);border-top:1px solid var(--line)}
+#gr-real .r-target{
+  display:grid;gap:3px;background:var(--layer);border-radius:7px;padding:var(--row);
+  margin-block:var(--row);font-size:13px;line-height:1.55;overflow-wrap:anywhere
+}
+#gr-r-xyz{color:var(--sub);font-variant-numeric:tabular-nums}
+#gr-r-tie button{font-size:14px;padding-inline:6px}
+#gr-r-tie .dual{margin-top:var(--row);row-gap:var(--row)}
+#gr-r-vision{color:var(--accent)}
+#gr-r-review{
+  position:absolute;inset:0;display:grid;place-items:center;background:#05132269;
+  padding:var(--pad);z-index:3
+}
+#gr-r-review>div{
+  width:100%;max-width:380px;box-shadow:0 14px 42px #08162c3d;
+  background:var(--surface);padding:var(--pad);border:1px solid var(--line);border-radius:10px
+}
+#gr-r-review small{font-weight:600;color:var(--warn)}
+#gr-r-review h2{margin-top:6px;font-size:18px}
+#gr-r-question{color:var(--sub);line-height:1.6;white-space:pre-line;overflow-wrap:anywhere}
+#gr-arm-stop,#gr-r-accept{color:white;background:#bf3430;border-color:#b92b23}
+#gr-arm-stop{white-space:nowrap;flex:none;min-height:32px}
+#gr-arm-stop:hover:enabled,#gr-r-accept:hover:enabled{background:#a0201c}
+#gr-real .abort:enabled{border-color:currentColor}
+#gr-real .abort:enabled:hover{background:#bf3430;border-color:#b92b23;color:#fff}
+#gr-real :disabled{opacity:.57}
+@media(max-height:820px){
+  #gr-r-status,#gr-real .fine{font-size:12px;line-height:1.45}
+  #gr-real .fine{padding:7px 9px}
+  #gr-r-tie button{font-size:13px}
+}
+@media(max-height:680px){
+  #gr-r-tie .r-gun{margin-top:6px;padding-top:6px}
+  #gr-r-tie button{min-height:28px;padding-block:4px}
+  #gr-real .fine{margin-top:5px;padding:5px 7px}
+  #gr-r-status{padding-top:5px}
+}

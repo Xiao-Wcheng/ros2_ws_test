@@ -252,6 +252,8 @@ def slab_geometry():
     length = float(rod.findtext('length'))
     pitch = vec(grid.findtext("visual[@name='rebar_x_001']/pose"))[1]
     diameter = round(float(rod.findtext('radius'))*2000)
+    bottom = vec(grid.findtext("visual[@name='rebar_x_000']/pose"))[2]
+    clearance = round(float(bottom*1000 - diameter/2), 6)
     # A round longitudinal bar touches both flanks. Its centre is one
     # normal radius below the flanks, not one radius below the outer lip.
     guides = []
@@ -267,7 +269,7 @@ def slab_geometry():
     if not np.allclose(*guides, atol=.01, rtol=0):
         raise ValueError('The two guide wheels do not share a longitudinal bar')
     x, z, contact = guides[0]
-    return dict(length=round(length*1000), diameter=diameter, pitch=round(pitch*1000),
+    return dict(length=round(length*1000), diameter=diameter, clearance=clearance, pitch=round(pitch*1000),
                 guideX=round(float(x), 3), z=round(float(z), 6), contact=round(float(contact), 6))
 
 
@@ -358,7 +360,7 @@ def write_model(data):
     slab = slab_geometry()
     radii = [slab['contact'] if i % 2 == 0 else roller(name)[0][1]
              for i, name in enumerate(chassis[:4])]
-    model = dict(home=home.tolist(), frames=[flat(f) for f in frames],
+    model = dict(home=home.tolist(), frames=[flat(f) for f in frames], mount=flat(mm(mount)),
                  limits=limits, jaw=flat(jaw), ori=flat(vertical),
                  chassis=joints_mm, radii=radii, camera=flat(mm(camera @ face)), slab=slab)
     js = 'const studioK=' + json.dumps(model, separators=(',', ':')) + ';\n'

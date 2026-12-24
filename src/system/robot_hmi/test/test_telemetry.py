@@ -8,7 +8,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from studio_bridge import HOST, PORT, Handler, response_for
-from telemetry import JOINTS, Telemetry, as_jpeg, binding, grid, joints, sample_age, scan_xy, xyz_yaw
+from telemetry import JOINTS, Telemetry, as_jpeg, as_png, binding, grid, joints, sample_age, scan_xy, xyz_yaw
 
 
 class StudioTelemetryTest(unittest.TestCase):
@@ -67,6 +67,44 @@ class StudioTelemetryTest(unittest.TestCase):
             msg.step, msg.encoding = 40, '16UC1'
             with self.assertRaises(ValueError):
                 as_jpeg(msg)
+
+    def test_lossless_image_matches_padded_ros_pixels(self):
+        try:
+            import cv2
+            import numpy as np
+        except ImportError:
+            self.skipTest('PNG requires python3-opencv and python3-numpy')
+        expected = np.arange(1280*720*3, dtype=np.uint8).reshape(720, 1280, 3)
+        for encoding, image in [('rgb8', expected[:, :, ::-1]), ('bgr8', expected)]:
+            padded = np.pad(image.reshape(720, -1), ((0, 0), (0, 5)), constant_values=123)
+            msg = Msg(width=1280, height=720, step=padded.shape[1],
+                      encoding=encoding, data=padded.tobytes())
+            png = as_png(msg)
+            self.assertTrue(png.startswith(b'\x89PNG'))
+            decoded = cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
+            np.testing.assert_array_equal(decoded, expected)
+            msg.encoding = 'mono8'
+            with self.assertRaises(ValueError):
+                as_png(msg)
+
+    def test_only_latest_frame_retains_raw_and_public_state_stays_serializable(self):
+        raw_a, raw_b = object(), object()
+        self.cache.put('camera', jpeg=b'A', stamp_ns='101', raw=raw_a)
+        frozen = self.cache.frame_sample()
+        self.cache.put('camera', jpeg=b'B', stamp_ns='202', raw=raw_b)
+        current = self.cache.frame_sample()
+        self.assertIs(frozen['raw'], raw_a)
+        self.assertEqual((frozen['seq'], frozen['stamp_ns'], frozen['jpeg']), (1, '101', b'A'))
+        self.assertIs(current['raw'], raw_b)
+        self.assertEqual((current['seq'], current['stamp_ns'], current['jpeg']), (2, '202', b'B'))
+        self.assertNotIn('raw', self.cache.frame_sample(1))
+        self.assertEqual(response_for('/api/frame.jpg?seq=1', self.cache)[2], b'A')
+        self.assertNotIn('raw', json.loads(response_for('/api/state', self.cache)[2])['camera'])
+        self.now += 1.01
+        self.assertIsNone(self.cache.frame_sample())
+        self.cache.put('camera', jpeg=b'C', stamp_ns='303', raw=raw_a)
+        self.cache.invalidate('camera')
+        self.assertIsNone(self.cache.frame_sample())
 
     def test_frame_sequence_and_ros_stamp_survive_newer_arrivals(self):
         stamp = '1797936258438041234'

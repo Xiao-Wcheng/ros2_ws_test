@@ -5,8 +5,9 @@ Source ~/G-Robot/setup.bash, then run python3 studio_bridge.py [--ros-args
 -p image_topic:=/camera/color/image_raw]. Default: /camera/camera/color/image_raw.
 Open http://127.0.0.1:8765/. The image topic must be the mounted D435i's raw
 colour stream. There is no fixed camera topic in real_robot.launch.py. Image
-source, TF and robot calibration must be verified on site. No RGB/depth fusion,
-perception, measured quality assessment or motion commands are provided.
+source, TF and robot calibration must be verified on site. With verified site
+calibration the vision worker can estimate 6D tool targets from synchronized
+RGB/IR and arm feedback. Physical actions require separate commissioned drivers and a site interlock.
 
 Scan points and current pose are independent samples, not a time-aligned map.
 Use /scan_stationary as scan_topic if that is the mapping input. The project
@@ -14,21 +15,31 @@ can provide nominal or axis-constrained odom. The ROS domain may include mocks.
 """
 
 import json
+import os
 import re
+import sys
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from devices import Devices, NODES, PRIVATE
-from telemetry import Telemetry, as_jpeg, binding, grid, joints, sample_age, scan_xy, xyz_yaw
+from devices import Devices, NODES, PRIVATE, PLC_TRIGGER
+from manual_bench import Conflict, ManualBench
+from real_control import RealControl
+from vision import Vision, VisionError
+import sim_ik
+from telemetry import TTL, Telemetry, as_jpeg, binding, grid, joints, sample_age, scan_xy, xyz_yaw
 
-HOST, PORT = '127.0.0.1', 8765
+HOST, PORT = '127.0.0.1', int(os.environ.get('G_ROBOT_STUDIO_PORT', '8765'))
+if not 1 <= PORT <= 65535:
+    raise ValueError('G_ROBOT_STUDIO_PORT must be 1..65535')
 ROOT = Path(__file__).resolve().parent
 ASSETS = {'/': 'ui/index.html', '/ui/index.html': 'ui/index.html',
           '/resources/model.js': 'resources/model.js',
           '/src/slab.js': 'src/slab.js',
           '/src/studio.js': 'src/studio.js', '/src/renderer.js': 'src/renderer.js'}
-for file in ('studio.css', 'controls.js', 'live.js', 'radar.js'):
+for file in ('studio.css', 'controls.js', 'live.js', 'radar.js', 'vision.css', 'vision.js',
+             'manual.css', 'manual.js', 'real.css', 'real.js'):
     ASSETS['/' + file] = ASSETS['/ui/' + file] = 'ui/' + file
 
 
@@ -68,7 +79,10 @@ class Handler(BaseHTTPRequestHandler):
             self.send_error(403)
             return
         headers = {}
-        self.reply(*response_for(self.path, self.server.cache, headers), headers=headers)
+        code, mime, data = response_for(self.path, self.server.cache, headers)
+        if mime.partition(';')[0] == 'text/html' and getattr(self.server, 'offline', False):
+            data = data.replace(b'<html ', b'<html data-offline="true" ', 1)
+        self.reply(code, mime, data, headers=headers)
 
     def reply(self, status, mime, data, headers=None):
         self.send_response(status)
@@ -91,20 +105,111 @@ class Handler(BaseHTTPRequestHandler):
 
 
 class StudioHandler(Handler):
-    """Loopback device lifecycle only. No arbitrary ROS calls or parameters."""
+    """Loopback inference, device lifecycle and local operator controls."""
+
+    def control_request(self, kind):
+        real = kind == 'real'
+        if real and (getattr(self.server, 'offline', False) or not getattr(self.server, 'real', None)):
+            return self.report(403, '独立仿真服务未接入真机控制')
+        endpoint = self.server.real if real else self.server.manual
+        host = self.headers.get('Host')
+        if host not in (f'{HOST}:{PORT}', f'localhost:{PORT}'):
+            return self.report(403, '仅限本机访问')
+        if self.command == 'GET':
+            state = endpoint.state()
+        else:
+            if (self.headers.get('Origin') != 'http://' + host
+                    or self.headers.get('X-Studio-Request') != kind):
+                return self.report(403, '请从本机 Studio 操作')
+
+            def unique(pairs):
+                if len(pairs) != len(dict(pairs)):
+                    raise ValueError('字段重复')
+                return dict(pairs)
+
+            try:
+                if (self.headers.get_content_type() != 'application/json'
+                        or 'Transfer-Encoding' in self.headers
+                        or len(self.headers.get_all('Content-Length', [])) != 1):
+                    raise ValueError
+                size = int(self.headers['Content-Length'])
+                if not 1 <= size <= 512:
+                    raise ValueError
+                data = self.rfile.read(size)
+                if len(data) != size:
+                    raise ValueError
+                state = endpoint.submit(json.loads(data, object_pairs_hook=unique))
+            except PermissionError as error:
+                return self.report(403, str(error))
+            except Conflict as error:
+                return self.report(409, str(error))
+            except (ValueError, OverflowError) as error:
+                return self.report(400, str(error) or '无效的操作请求')
+        self.reply(200, 'application/json', json.dumps(state, allow_nan=False).encode())
+
+    def vision_request(self, method):
+        host = self.headers.get('Host')
+        if (host not in (f'{HOST}:{PORT}', f'localhost:{PORT}')
+                or (method == 'POST' and (self.headers.get('Origin') != 'http://' + host
+                    or self.headers.get('X-Studio-Request') != 'vision'))):
+            return self.report(403, '请从本机 Studio 页面访问视觉中心')
+        try:
+            obj = self.server.vision.handle(method, self.path, self.headers, self.rfile,
+                                            self.server.cache)
+            body = json.dumps(obj, allow_nan=False, separators=(',', ':')).encode()
+        except VisionError as error:
+            return self.report(error.status, str(error))
+        except (ValueError, RecursionError):
+            return self.report(400, '视觉请求参数无效')
+        except OSError:
+            return self.report(503, '视觉服务读写失败，请检查目录和推理环境')
+        self.reply(200, 'application/json', body)
 
     def report(self, code=200, message=None):
         obj = {'error': message} if message else self.server.devices.view()
         self.reply(code, 'application/json', json.dumps(obj).encode())
 
     def do_GET(self):
+        if self.path in ('/api/manual', '/api/real'):
+            return self.control_request(self.path.split('/')[-1])
+        if self.path == '/api/vision':
+            return self.vision_request('GET')
         if self.path != '/api/devices':
             return super().do_GET()
+        if getattr(self.server, 'offline', False):
+            return self.report(404, '独立模式未连接 ROS')
         if self.headers.get('Host') not in (f'{HOST}:{PORT}', f'localhost:{PORT}'):
             return self.report(403, '仅限本机访问')
         self.report()
 
+    def simulation_ik(self):
+        # Pure computation. This endpoint also exists in stand-alone Studio
+        # and has no dependency on ROS, device sessions or controller IPs.
+        host = self.headers.get('Host')
+        if (host not in (f'{HOST}:{PORT}', f'localhost:{PORT}')
+                or self.headers.get('Origin') != 'http://' + host
+                or self.headers.get('X-Studio-Request') != 'simulation'):
+            return self.report(403, '仅允许从本机 Studio 请求仿真逆解')
+        try:
+            size = int(self.headers.get('Content-Length', '0'))
+            if (not 0 < size <= 1024 or 'Transfer-Encoding' in self.headers
+                    or self.headers.get_content_type() != 'application/json'):
+                raise ValueError
+            payload = json.loads(self.rfile.read(size))
+        except (ValueError, RecursionError):
+            return self.report(400, '仿真逆解请求无效')
+        data = sim_ik.plan(payload)
+        self.reply(200, 'application/json', json.dumps(data, allow_nan=False).encode())
+
     def do_POST(self):
+        if self.path in ('/api/manual', '/api/real'):
+            return self.control_request(self.path.split('/')[-1])
+        if self.path == '/api/simulation/ik':
+            return self.simulation_ik()
+        if self.path.startswith('/api/vision/'):
+            return self.vision_request('POST')
+        if getattr(self.server, 'offline', False):
+            return self.report(404, '独立模式不支持设备操作')
         if self.path != '/api/devices':
             return self.report(404, '未知接口')
         host = self.headers.get('Host')
@@ -129,6 +234,25 @@ class StudioHandler(Handler):
         except ValueError as error:
             return self.report(409, str(error))
         self.report()
+
+
+def receive_trigger(node, cache, msg, clock_ns=time.monotonic_ns):
+    """Private monitor on this host. Never turn a missing reading into a zero."""
+    with cache.devices.lock:
+        if not cache.devices.owned('plc'):
+            return
+        match = re.fullmatch(r'([01]);([0-9]{1,20})', msg.data)
+        sources = node.get_publishers_info_by_topic(PLC_TRIGGER)
+        if (match and len(sources) == 1 and sources[0].node_namespace == '/'
+                and sources[0].node_name == 'studio_plc_monitor'
+                and node.count_publishers(PRIVATE['plc']) == 1
+                and not node.count_publishers('/plc_status')):
+            timestamp = int(match[2])
+            elapsed = (clock_ns() - timestamp) / 1e9
+            if timestamp > 0 and 0 <= elapsed <= TTL['plc_trigger']:
+                cache.put('plc_trigger', elapsed, trigger=match[1] == '1')
+                return
+        cache.invalidate('plc_trigger')
 
 
 def subscribe(node, manage_devices=False):
@@ -162,6 +286,12 @@ def subscribe(node, manage_devices=False):
         # Invalid data must immediately replace a formerly healthy sample.
         def receive(msg):
             if manage_devices and key in PRIVATE:
+                with cache.devices.lock:
+                    return accept(msg)
+            accept(msg)
+
+        def accept(msg):
+            if manage_devices and key in PRIVATE:
                 # Private sensor topics never replace external data unless
                 # Studio owns the corresponding driver session.
                 if cache.devices.owned(key) != (topic == PRIVATE[key]):
@@ -172,6 +302,8 @@ def subscribe(node, manage_devices=False):
                 fields = convert(msg)
                 elapsed = age(msg.header.stamp, key) if hasattr(msg, 'header') else 0.
                 cache.put(key, elapsed, **fields)
+                if key == 'camera' and cache.pose_capture is not None:
+                    cache.pose_capture.receive('color', msg)
             except (ValueError, TypeError, OverflowError, TransformException) as error:
                 cache.invalidate(key)
                 log.warning(f'{topic}: {error}', throttle_duration_sec=5.)
@@ -180,7 +312,7 @@ def subscribe(node, manage_devices=False):
     def camera(msg):
         # Decimal string preserves all 64-bit ROS time digits in JavaScript.
         stamp = msg.header.stamp
-        return dict(width=msg.width, height=msg.height, jpeg=as_jpeg(msg),
+        return dict(width=msg.width, height=msg.height, jpeg=as_jpeg(msg), raw=msg,
                     stamp_ns=str(stamp.sec * 1_000_000_000 + stamp.nanosec))
 
     def scan(msg):
@@ -235,6 +367,9 @@ def subscribe(node, manage_devices=False):
         log.warning('NumPy/OpenCV unavailable, camera view disabled')
     else:
         listen('camera', Image, image_topic, camera, sensor)
+        if manage_devices:
+            from pose_capture import install
+            install(node, cache, sensor, Image)
     listen('scan', LaserScan, scan_topic, scan, sensor)
     listen('map', OccupancyGrid, map_topic, grid, latched)
     listen('arm', JointState, '/arm/joint_states', lambda m: dict(source=arm_source(), q=joints(m)))
@@ -242,6 +377,7 @@ def subscribe(node, manage_devices=False):
     listen('plc', String, '/plc_status', plc)
     if manage_devices:
         listen('plc', String, PRIVATE['plc'], plc)
+        node.create_subscription(String, PLC_TRIGGER, lambda msg: receive_trigger(node, cache, msg), 1)
         listen('scan', LaserScan, PRIVATE['scan'], scan, sensor)
     try:
         from robot_interfaces.msg import BindingState
@@ -251,6 +387,24 @@ def subscribe(node, manage_devices=False):
         listen('binding', BindingState, '/binding/state', binding)
     node.create_timer(.1, pose)
     return cache, listener
+
+
+def offline():
+    """Serve local files and virtual camera inference without loading ROS."""
+    with ThreadingHTTPServer((HOST, PORT), StudioHandler) as server:
+        server.offline = True
+        from pose_capture import load_site
+        server.cache = Telemetry('', 'base')
+        load_site(server.cache)
+        server.vision = Vision()
+        server.manual = ManualBench()
+        print(f'G-Robot Studio · 离线推理 http://{HOST}:{PORT}/', flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.vision.close()
 
 
 def main():
@@ -265,15 +419,19 @@ def main():
         with ThreadingHTTPServer((HOST, PORT), StudioHandler) as server:
             server.cache, listener = subscribe(node, manage_devices=True)
             server.devices = server.cache.devices
+            server.vision = Vision()
+            server.manual = ManualBench()
+            server.real = RealControl(node, server.cache)
             worker = threading.Thread(target=server.serve_forever, daemon=True)
             worker.start()
-            print(f'G-Robot Studio read-only ROS view: http://{HOST}:{PORT}/', flush=True)
+            print(f'G-Robot Studio local console: http://{HOST}:{PORT}/', flush=True)
             try:
                 rclpy.spin(node)
             finally:
                 server.shutdown()
                 worker.join()
                 server.devices.close()
+                server.vision.close()
                 listener.unregister()
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
@@ -285,4 +443,7 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    if sys.argv[1:] == ['--offline']:
+        offline()
+    else:
+        main()

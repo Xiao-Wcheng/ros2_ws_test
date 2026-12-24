@@ -105,3 +105,23 @@ test('display fallbacks never write synthetic joint feedback into a source recor
   assert.equal(mock.q, home);
   assert.equal(valid.q, pose);
 });
+
+const fieldTrigger=runInNewContext(source+'\nfieldTrigger');
+test('a private PLC session cannot use another stream to fill missing trigger samples',()=>{
+  const plc={status:'CONNECTED'},other={mode:'trigger_only',feedback_valid:true,trigger:false};
+  assert.equal(fieldTrigger(true,plc,{trigger:true},other),true);
+  assert.equal(fieldTrigger(true,plc,{trigger:false},null),false);
+  assert.equal(fieldTrigger(true,plc,null,other),null);
+  assert.equal(fieldTrigger(true,null,{trigger:true},other),null);
+  assert.equal(fieldTrigger(true,{status:'FAULT'},{trigger:true},other),null);
+  assert.equal(fieldTrigger(false,plc,{trigger:true},null),null);
+});
+test('external feedback must be valid, measured and boolean',()=>{
+  const b={mode:'observe',feedback_valid:true,trigger:false};
+  for(const mode of ['observe','hardware','trigger_only'])
+    assert.equal(fieldTrigger(false,null,null,{...b,mode}),false);
+  for(const change of [{mode:'mock_trigger_only'},{mode:'mock'},{mode:'unknown'},
+                       {feedback_valid:false},{trigger:1},{trigger:null}])
+    assert.equal(fieldTrigger(false,null,null,{...b,...change}),null);
+  assert.equal(fieldTrigger(false,{status:'DISCONNECTED'},null,b),null);
+});

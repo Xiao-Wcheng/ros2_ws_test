@@ -34,6 +34,7 @@ ros2 launch arm_control arm.launch.py
 | `mode` | `mock` | `hardware` 才建立 SDK 连接，缺少 SDK 时直接拒绝 |
 | `arm_ip` 和 `tcp_port` | 空地址和 8080 | 真机需要单独确认机械臂控制器 IPv4 和端口。不要填运行 ROS 的工控机或 PLC 地址 |
 | `allow_motion` | `false` | 关闭时不创建运动、许可和使能接口，保留状态与撤销服务 |
+| `publish_vision_pose` | `false` | 只适用于 hardware 且 allow_motion 为 false，核对 Base 和 Abc 后提供双目识别用位姿 |
 | `speed_percent` | 5 | MoveJ 的速度百分数，取整 1 至 100 |
 | `max_step_rad` | 0.1 | 每轴目标和当前角度差的绝对上限，单位 rad |
 | `interlock_ms` | 500 | 持续外部许可的接收有效期，允许 100 至 2000 ms |
@@ -42,6 +43,8 @@ ros2 launch arm_control arm.launch.py
 | 默认名称 | 类型 | 行为 |
 |---|---|---|
 | `/arm/joint_states` | `sensor_msgs/msg/JointState` | 发布 joint1 至 joint6，位置单位 rad，计划每 50 ms 读取一次 |
+| `/arm/base_abc_pose` | `geometry_msgs/msg/PoseStamped` | 视觉只读模式下，实际 Abc 相对 Base 的位姿（米和四元数），已经包含工具偏移 |
+| `/arm/abc_offset` | `geometry_msgs/msg/PoseStamped` | 同次读取的 Abc 相对 Arm_Tip 的定义，时间戳与上项一致，用于校验现场标定 |
 | `/arm/flange_pose` | `geometry_msgs/msg/PoseStamped` | 真机发布 SDK 世界系 `realman_world` 中的默认末端估计，米和四元数 |
 | `/arm/status` | `std_msgs/msg/String` | 诊断信息包括模式、命令执行中、授权、故障、控制器规划状态和错误码 |
 | `/arm/interlock` | `std_msgs/msg/Bool` | 运动接口开启时订阅外部持续许可。没有默认许可发布器 |

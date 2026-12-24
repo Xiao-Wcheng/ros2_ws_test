@@ -20,6 +20,11 @@ def generate_launch_description():
 
     return LaunchDescription([
         AppendEnvironmentVariable(
+            name='GAZEBO_RESOURCE_PATH',
+            value=FindPackageShare('rebar_gazebo'),
+            prepend=True,
+        ),
+        AppendEnvironmentVariable(
             name='GAZEBO_MODEL_PATH',
             value=description_resource_root,
             prepend=True,

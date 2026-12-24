@@ -25,13 +25,15 @@ from chassis_scan_guard import (
 )
 
 
-# Default 8 mm grid and nominal BZ-00 wheel profile, in metres. The
-# longitudinal bar centre is 12 mm above the plate. The V flanks rise 5/27.
+# Default 6 mm grid and nominal BZ-00 wheel profile, in metres. The
+# longitudinal bar centre is 34 mm above the plate. The V flanks rise 5/27.
 SLOPE = 5 / 27
 FLANK_NORMAL = math.hypot(1, SLOPE)
-ROLL_RADIUS = 0.025 + 0.004 * SLOPE**2 / FLANK_NORMAL
-SEATED_Z = 0.012 + 0.2842 + 0.025 + 0.004 * FLANK_NORMAL
-FOOT_GAP = SEATED_Z - 0.28095 - 0.016
+BAR_R = 0.003
+RAIL_Z = 0.025 + 3 * BAR_R
+ROLL_RADIUS = 0.025 + BAR_R * SLOPE**2 / FLANK_NORMAL
+SEATED_Z = RAIL_Z + 0.2842 + 0.025 + BAR_R * FLANK_NORMAL
+FOOT_GAP = SEATED_Z - 0.28095 - (RAIL_Z + BAR_R)
 STROKE = FOOT_GAP + 0.024
 RAIL_TOLERANCE = 1e-6  # metres, allow float32 rebar counts from the executor
 CHASSIS_JOINTS = ['J-lun1', 'J-lun2', 'J-lun3', 'J-lun4', 'J-DG1', 'J-qigang']

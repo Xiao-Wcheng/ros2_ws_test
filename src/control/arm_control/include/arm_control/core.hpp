@@ -39,11 +39,18 @@ struct Limits {
 struct Pose {
   double x,y,z,qx,qy,qz,qw;
 };
+// Time is the midpoint of the read-only SDK query, in system-clock ns.
+// Only present for a stationary controller whose frames were checked.
+struct ToolSample {
+  Pose base_to_abc, tip_to_abc;
+  int64_t stamp_ns;
+};
 struct Feedback {
   Joints position{};
   bool busy{};
   std::vector<int> errors;
   std::optional<Pose> flange;
+  std::optional<ToolSample> vision;
 };
 
 struct Device {

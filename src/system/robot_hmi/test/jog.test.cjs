@@ -74,7 +74,7 @@ class Element {
   releasePointerCapture(id){delete this.pointer;this.emit('lostpointercapture',{pointerId:id})}
 }
 
-function fixture(){
+function fixture(fetch){
   const e=studio(), document=new Element(), window=new Element(), elements=new Map();
   const get=id=>{
     if(!elements.has(id))elements.set(id,new Element());
@@ -86,11 +86,21 @@ function fixture(){
   document.createElement=()=>new Element();
   const state={active:false,primary:'model'};
   const monitor={state,connect(active){state.active=active},mode(){},draw(){}};
+  let vision;
+  window.location={protocol:'http:'};
+  window.studioVision=(host,options)=>{
+    vision=options;
+    return {
+      enterSimulation(){host.dataset.source='sim6'},
+      enter(source){host.dataset.source=source},
+      leave(){delete host.dataset.source}
+    };
+  };
   let clock=0,serial=1;
   const timers=new Map(),frames=new Map();
   runInNewContext(controls,{
     studioK:e.K,studioEngine:()=>e,studioMonitor:()=>monitor,
-    cadRaster:()=>null,studioMeshes:[],window,document,
+    cadRaster:()=>null,studioMeshes:[],window,document,AbortController,fetch,
     ResizeObserver:class{observe(){}},performance:{now:()=>clock},
     setTimeout(fn,ms){timers.set(++serial,{fn,due:clock+ms});return serial},
     clearTimeout(id){timers.delete(id)},
@@ -118,8 +128,20 @@ function fixture(){
     window.emit('pointerup',{pointerId:id});
     if(!b.disabled)b.emit('click',{detail:1});
   };
-  return {e,window,root,document,get,plus,minus,out,advance,click,down,up};
+  return {e,window,root,document,get,vision,plus,minus,out,advance,click,down,up};
 }
+
+test('vision cancels its current source on tab changes without commanding motion',()=>{
+  const {get,click,e}=fixture(), before=e.s.q.slice();
+  click('vision-tab');
+  assert.equal(get('vision').dataset.source,'sim');
+  click('ros');
+  assert.equal(get('vision').dataset.source,'ros');
+  click('mode2');
+  assert.equal(get('vision').dataset.source,undefined);
+  assert.equal(get('vision').hidden,true);
+  assert.deepEqual(e.s.q,before);
+});
 
 test('tap is one selected step; hold, release, then reverse leaves no residual motion',()=>{
   const {e,get,plus,minus,advance,down,up}=fixture(), origin=e.s.q[0];
@@ -200,4 +222,83 @@ test('Enter/Space repeats, accessible click, and ROS-mode isolation',()=>{
   h.plus.emit('click',{detail:0});h.advance(100);
   assert.deepEqual(h.e.s.q,q);
   assert.equal(h.e.s.history.length,5);
+});
+
+const {detections,plan}=require('./detection_fixture.cjs');
+
+test('single-point panel preserves detection IDs, selection and pages without auto-starting',()=>{
+  const {e,get,click,vision}=fixture();
+  click('mode1');
+  const ids=()=>get('targets').children.map(b=>b.textContent);
+  assert.deepEqual(ids(),[]);
+  assert.ok(get('once').disabled&&get('next').disabled);
+  click('detect');
+  assert.equal(get('vision').dataset.source,'sim6');
+  const rows=detections(e,19);
+  rows[0].point_id=0;
+  rows[1].state='bound';rows[3].decision='REJECTED';rows[5].valid_depth_samples=0;
+  vision.simResults(e.simSnapshot(),rows);
+  vision.simSelect(rows[18]);
+  click('mode1');
+  assert.equal(get('achieved').textContent,'可选 16');
+  assert.deepEqual(ids(),['P19']);
+  assert.equal(get('targets').children[0]['aria-pressed'],'true');
+  assert.equal(e.target().detection,rows[18]);
+  assert.match(get('xyz').textContent,/P19 · Base/);
+  assert.ok(!get('once').disabled&&!get('next').disabled);
+  click('prev-page');
+  assert.equal(ids().length,15);
+  assert.deepEqual(ids().slice(0,4),['P00','P03','P05','P07']);
+  const first=get('targets').children[0];
+  first.emit('click');
+  assert.equal(e.target().detection,rows[0]);
+  click('rescan');
+  vision.simClear();
+  vision.simResults(e.simSnapshot(),[rows[1],rows[3]]);
+  click('mode1');
+  first.emit('click');
+  assert.equal(e.target(),null);
+  assert.match(get('empty-title').textContent,/本帧没有/);
+  assert.ok(!e.job&&get('once').disabled&&get('next').disabled);
+});
+
+test('switching panels cancels an in-flight SDK plan and ignores a late response',async()=>{
+  let resolve,request;
+  const {e,get,click,vision}=fixture((path,opts)=>{
+    assert.equal(path,'/api/simulation/ik');
+    request=opts;
+    return new Promise(done=>{resolve=done});
+  });
+  const rows=detections(e,2);
+  click('mode1');click('detect');
+  vision.simResults(e.simSnapshot(),rows);
+  click('mode1');
+  assert.ok(get('once').disabled&&get('next').disabled);
+  get('targets').children[1].emit('click');
+  const pending=get('once').onclick();
+  assert.deepEqual(JSON.parse(request.body).target_mm,Array.from(rows[1].base_tcp_mm));
+  assert.ok(get('next').disabled&&get('once').disabled);
+  click('mode2');
+  assert.ok(request.signal.aborted);
+  resolve({ok:true,json:async()=>plan(e,rows[1])});
+  await pending;
+  assert.equal(e.job,null);
+  click('ros');click('sim');click('mode1');
+  assert.equal(e.target(),null);
+  assert.equal(get('targets').children.length,0);
+});
+
+test('unreachable selection stays still and shows its error until the next choice',async()=>{
+  const {e,get,click,vision}=fixture(async()=>({ok:true,json:async()=>({ok:false,error:'超出执行范围'})}));
+  click('mode1');click('detect');
+  vision.simResults(e.simSnapshot(),detections(e,2));
+  click('mode1');
+  get('targets').children[0].emit('click');
+  await get('next').onclick();
+  click('log');
+  assert.equal(get('feedback').textContent,'超出执行范围');
+  assert.match(get('status').textContent,/规划未通过/);
+  get('targets').children[1].emit('click');
+  assert.doesNotMatch(get('feedback').textContent,/超出执行范围/);
+  assert.equal(e.job,null);
 });

@@ -10,6 +10,7 @@ static rm_robot_handle fake{1};
 static bool connected=false,initialized=false,wrong_model=false,controller_busy=false;
 static int read_result=0,errors=0;
 static double goal=0;
+static int frame_reads=0, bad_frames=0;
 extern "C" {
 int rm_init(rm_thread_mode_e m) {initialized=m==RM_DUAL_MODE_E;return 0;}
 int rm_destroy(){initialized=false;return 0;}
@@ -24,6 +25,18 @@ int rm_get_robot_info(rm_robot_handle*,rm_robot_info_t* info) {
 }
 int rm_get_joint_min_pos(rm_robot_handle*,float* q) {std::fill_n(q,6,-120.0f);return 0;}
 int rm_get_joint_max_pos(rm_robot_handle*,float* q) {std::fill_n(q,6,120.0f);return 0;}
+int rm_get_current_work_frame(rm_robot_handle*,rm_frame_t* f) {
+  ++frame_reads;
+  std::strcpy(f->frame_name,bad_frames==1 ? "Work1" : "Base");
+  if (bad_frames==2) f->pose.position.x=0.02f;
+  return bad_frames==6 ? -1 : 0;
+}
+int rm_get_current_tool_frame(rm_robot_handle*,rm_frame_t* f) {
+  std::strcpy(f->frame_name,bad_frames==3 ? "Arm_Tip" : "Abc");
+  f->pose.position.z=(bad_frames==4 && frame_reads%2) ? 0.1f : 0.125f;
+  if (bad_frames==5) f->pose.euler.rx=NAN;
+  return 0;
+}
 int rm_get_current_arm_state(rm_robot_handle*,rm_current_arm_state_t* s) {
   s->joint[0]=-90; s->joint[5]=90;
   s->pose.position.z=0.5;
@@ -75,5 +88,18 @@ int main() {
     must_reject([&d]{d.read();});
   }
   CHECK(!connected && !initialized);
+  CHECK(frame_reads==0);
+  read_result=0; errors=0; controller_busy=false;
+  {
+    Realman d("192.0.2.1",8080,true);
+    auto sample=d.read();
+    CHECK(sample.vision && sample.vision->base_to_abc.z==0.5);
+    CHECK(sample.vision->tip_to_abc.z==0.125 && sample.vision->stamp_ns>0);
+    for (bad_frames=1;bad_frames<=6;++bad_frames) CHECK(!d.read().vision);
+    bad_frames=0; controller_busy=true;
+    CHECK(!d.read().vision);
+    controller_busy=false; errors=1;
+    CHECK(!d.read().vision);
+  }
   std::cout<<"RealMan offline ABI boundary passed\n";
 }

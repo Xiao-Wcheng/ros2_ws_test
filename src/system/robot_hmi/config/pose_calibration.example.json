@@ -1,0 +1,110 @@
+{
+  "verified": false,
+  "frame": "Base",
+  "tool": "Abc",
+  "T_F_G": null,
+  "T_F_C": null,
+  "R_taught": null,
+  "engineering_axes": {
+    "a_G": {
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "n_B": {
+      "value": [
+        0,
+        0,
+        1
+      ]
+    }
+  },
+  "camera": {
+    "intrinsics_source": "custom_opencv",
+    "depth": {
+      "width": 640,
+      "height": 480,
+      "fps": 30,
+      "K": null,
+      "coeffs": null,
+      "distortion_model": "brown_conrady"
+    },
+    "depth_scale_m": null,
+    "depth_to_color_rotation_column_major": null,
+    "depth_to_color_translation_m": null,
+    "factory_rgb": {
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "K": null,
+      "coeffs": null,
+      "distortion_model": "inverse_brown_conrady"
+    },
+    "rgb": {
+      "width": 1280,
+      "height": 720,
+      "fps": 30,
+      "K": null,
+      "coeffs": null,
+      "distortion_model": "opencv_brown",
+      "serial": null
+    },
+    "serial": null
+  },
+  "stereo": {
+    "left": {
+      "width": 640,
+      "height": 480,
+      "fx": null,
+      "fy": null,
+      "cx": null,
+      "cy": null,
+      "distortion_model": "brown_conrady",
+      "coeffs": null
+    },
+    "right": {
+      "width": 640,
+      "height": 480,
+      "fx": null,
+      "fy": null,
+      "cx": null,
+      "cy": null,
+      "distortion_model": "brown_conrady",
+      "coeffs": null
+    },
+    "baseline_m": null,
+    "left_to_right": {
+      "rotation": null,
+      "translation_m": null
+    }
+  },
+  "source_metadata": {
+    "source_kind": "foundation_stereo",
+    "coordinate_frame": "left_ir_optical",
+    "units": "m",
+    "left_ir_intrinsics": {
+      "width": 640,
+      "height": 480,
+      "fps": 30,
+      "K": null,
+      "coeffs": null,
+      "distortion_model": "brown_conrady"
+    },
+    "depth_to_ir_left": {
+      "rotation_column_major": null,
+      "translation_m": null
+    }
+  },
+  "depth_settings": {
+    "min_depth_m": 0.15,
+    "max_depth_m": 1.5,
+    "radius_px": 3,
+    "min_valid_samples": 6,
+    "max_anchor_distance_px": 2,
+    "max_anchor_deviation_m": 0.003,
+    "max_patch_range_m": 0.012,
+    "max_temporal_spread_m": 0.004
+  }
+}

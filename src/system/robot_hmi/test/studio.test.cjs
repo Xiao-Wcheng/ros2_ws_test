@@ -9,6 +9,7 @@ const read = name => readFileSync(join(__dirname, '..', name), 'utf8');
 const studio = runInNewContext(
   read('resources/model.js') + '\n' + read('src/studio.js') + '\n() => studioEngine(studioK)'
 );
+const {fixtureIK,detections,plan,capture,begin}=require('./detection_fixture.cjs');
 const near = (actual, expected, tolerance = 1e-8) =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} expected near ${expected}`);
 
@@ -84,7 +85,7 @@ test('aborting a simulated segment retains partial position and cancels queued a
   near(e.s.y, -25);
   assert.equal(e.s.count[0], 0);
   assert.ok(!e.s.paused && e.ready());
-  assert.ok(e.point('once'));
+  begin(e);
   e.advance(e.job.T / 2);
   const q = e.s.q.slice();
   assert.ok(e.stop());
@@ -147,7 +148,7 @@ test('a single joint jog uses degrees, respects model limits, and can be taught 
   assert.equal(e.recall(), false);
 });
 
-test('all six local targets and lifts remain reachable on the world grid after travel', () => {
+test('test detections and lifts remain reachable on the world grid after travel', () => {
   const e = studio();
   assert.ok(e.config('distance', 75) && e.config('bars', 1));
   for (const dir of [null, 'forward', 'right', 'forward', 'left', 'back', 'back', 'back']) {
@@ -155,6 +156,7 @@ test('all six local targets and lifts remain reachable on the world grid after t
       assert.ok(e.step(dir));
       completeStage(e, 'base');
     }
+    assert.equal(e.target(),null);capture(e);
     assert.equal(new Set(e.points().map(p => p.key)).size, 6);
     for (const p of e.points()) {
       near(p.x + e.s.x, p.wx);
@@ -162,7 +164,7 @@ test('all six local targets and lifts remain reachable on the world grid after t
       near((p.wx - e.scene.guideX) % e.pitch, 0);
       near(p.wy % e.pitch, 0);
       for (const z of [p.z, p.z + 50, p.z + 100, p.z + 200]) {
-        const q = e.ik(p.x, p.y, z);
+        const q = fixtureIK(e,p.x, p.y, z);
         assert.ok(e.valid(q), `No solution for ${p.key} at ${z}`);
         const jaw = e.jaw(q);
         [p.x, p.y, z].forEach((v, i) => near(jaw[i], v, 0.001));
@@ -170,14 +172,16 @@ test('all six local targets and lifts remain reachable on the world grid after t
       }
     }
   }
-  assert.equal(e.ik(1e6, 1e6, 1e6), null);
+  assert.equal(fixtureIK(e,1e6, 1e6, 1e6), null);
 });
 
 test('alignment gates the trigger, simulated bit reset requires separate human verification', () => {
   const e = studio();
-  assert.ok(e.select(3));
-  const p = e.target();
-  assert.ok(!e.point('lower') && !e.point('fire') && e.point('approach'));
+  assert.ok(!e.point('lower') && !e.point('fire') && !e.point('approach'));
+  const p = begin(e,true,detections(e),3);
+  assert.equal(e.s.sel,-1);
+  assert.equal(e.points().length,0);
+  assert.equal(e.target(),p);
   completeStage(e, 'arm');
   near(e.jaw(e.s.q)[2], p.z + e.s.cfg.lift, 0.001);
   assert.ok(!e.point('fire') && !e.select(2) && !e.step('back'));
@@ -216,14 +220,17 @@ test('alignment gates the trigger, simulated bit reset requires separate human v
   // A world point keeps its result even when its local slot changes.
   assert.ok(e.config('bars', 1) && e.step('right'));
   completeStage(e, 'base');
-  const slot = e.points().findIndex(next => next.key === p.key);
-  assert.ok(slot >= 0 && slot !== 3 && e.select(slot));
+  const next=detections(e);
+  capture(e,next);
+  assert.equal(e.measured(next[2]).key,p.key);
+  assert.equal(e.measured(next[2]).result,'done');
+  assert.ok(!e.points().some(pt=>pt.key===p.key));
   assert.ok(!e.point('once'));
 });
 
 test('an aligned phase without a matching jaw position must not generate a pulse', () => {
   const e = studio();
-  assert.ok(e.point('approach'));
+  begin(e,true);
   completeStage(e, 'arm');
   assert.ok(e.point('lower'));
   completeStage(e, 'arm');
@@ -237,7 +244,7 @@ test('an aligned phase without a matching jaw position must not generate a pulse
 
 test('interrupted observation lift preserves the same unverified trigger until review',()=>{
   const e=studio();
-  assert.ok(e.point('once'));
+  begin(e);
   for(const type of ['arm','arm','pulse'])completeStage(e,type);
   const id=e.pending.id;
   e.advance(e.job.T/2);
@@ -255,7 +262,7 @@ test('interrupted observation lift preserves the same unverified trigger until r
 
 test('a pending trigger or review restores without re-firing, a rejected point can be retried', () => {
   const e = studio();
-  assert.ok(e.point('once'));
+  begin(e);
   completeStage(e, 'arm');
   completeStage(e, 'arm');
   assert.equal(e.s.pulse, 1);
@@ -272,18 +279,19 @@ test('a pending trigger or review restores without re-firing, a rejected point c
     assert.ok(restored.check(false));
     restored.advance(100);
     assert.equal(restored.dump().records[0].verification.success, false);
-    assert.equal(restored.target().result, 'retry');
-    assert.ok(restored.point('once'));
+    assert.equal(restored.target(),null);
+    assert.equal(begin(restored).result,'retry');
     restored.advance(100);
     assert.equal(restored.s.phase, 'review');
     assert.ok(restored.check(true));
     restored.advance(100);
-    assert.equal(restored.target().result, 'done');
+    assert.equal(restored.target(),null);
+    assert.equal(restored.s.results[pending.planned.point.key], 'done');
   }
 });
 
 test('reload never resumes motion, invalid snapshots leave current state untouched', () => {
-  for (const action of [e => e.step('left'), e => e.point('once')]) {
+  for (const action of [e => e.step('left'), e => begin(e)]) {
     const e = studio();
     assert.ok(action(e));
     e.advance(e.job.T / 2);
@@ -309,8 +317,7 @@ test('vertical approach and retreat at 200 mm lift keep the jaw over each target
   const e=studio();
   assert.ok(e.config('lift',200));
   for (let i=0;i<6;i++) {
-    assert.ok(e.select(i)&&e.point('once'));
-    const p=e.target();
+    const p=begin(e,false,[detections(e)[i]]);
     completeStage(e,'arm');
     function sample() {
       const duration=e.job.T;

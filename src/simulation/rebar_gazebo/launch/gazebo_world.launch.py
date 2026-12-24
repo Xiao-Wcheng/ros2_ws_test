@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess
+from launch.actions import AppendEnvironmentVariable, ExecuteProcess
 from launch.substitutions import PathJoinSubstitution
 from launch_ros.substitutions import FindPackageShare
 
@@ -12,6 +12,11 @@ def generate_launch_description():
     ])
 
     return LaunchDescription([
+        AppendEnvironmentVariable(
+            name='GAZEBO_RESOURCE_PATH',
+            value=FindPackageShare('rebar_gazebo'),
+            prepend=True,
+        ),
         ExecuteProcess(
             cmd=[
                 'gazebo',

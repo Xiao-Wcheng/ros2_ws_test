@@ -6,6 +6,8 @@ build/
 !/third_party/snap7/build/linux/
 /third_party/snap7/build/linux/filelist.txt
 install/
+symlink_install_manifest.txt
+install_manifest.txt
 log/
 logs/
 *.log
@@ -44,10 +46,30 @@ venv/
 .coverage.*
 htmlcov/
 
+# Local vision models and exported weights
+*.pt
+*.pth
+*.onnx
+*.onnx.data
+*.engine
+*.safetensors
+
 # Local editors and OS files
 .vscode/
 .idea/
 *.swp
+*.bak
+*.tmp
 *~
 .DS_Store
+._*
 Thumbs.db
+
+# Portable delivery files and locally imported models
+/runtime/
+/DELIVERY.sha256
+/src/system/robot_hmi/config/*
+!/src/system/robot_hmi/config/README.md
+!/src/system/robot_hmi/config/pose_calibration.example.json
+/docs/calibration/
+/src/perception/robot_calibration/config/

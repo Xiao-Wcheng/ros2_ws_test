@@ -1,0 +1,213 @@
+/* Visual inspection shares Studio's shell, palette and control dimensions. */
+#gr-vision{
+  grid-area:1 / 2 / 2 / 4;
+  display:grid;grid-template-columns:clamp(310px,26.5vw,448px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);min-height:0;
+  --v-gap:clamp(8px,1.6vh,21px);
+  --v-red:#d54237;--v-green:#0c9875;--v-gold:#ca8410;
+}
+[data-theme=dark] #gr-vision{--v-red:#ff8079;--v-green:#36d4a7;--v-gold:#f2c054}
+#gr-vision button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+#gr-vision .v-line{display:flex;align-items:center;gap:var(--gap);justify-content:space-between}
+#gr-vision .v-settings{display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);overflow:auto}
+#gr-vision .v-block{display:grid;gap:var(--v-gap);padding:calc(var(--v-gap) * 1.1) var(--pad);border-bottom:1px solid var(--line)}
+#gr-vision .v-actions{margin-top:auto;display:grid;gap:10px;grid-template-columns:1.2fr 1fr;padding:var(--v-gap) var(--pad)}
+#gr-vision .v-link{min-height:24px;padding:1px 4px;color:var(--accent);border:0;background:none;font-size:13px}
+#gr-vision .v-link:hover:enabled{background:var(--pale)}
+#gr-vision select{min-width:0;max-width:100%;flex:1;text-overflow:ellipsis;background:var(--layer);padding-inline:9px;font-size:13px}
+#gr-vision label,#gr-v-meta,#gr-v-about{font-size:13px;color:var(--sub)}
+#gr-v-delete{padding:5px 9px;color:var(--sub)}
+#gr-v-delete:enabled:hover{color:var(--warn);border-color:currentColor}
+#gr-v-meta,#gr-v-about,#gr-v-modalName,#gr-v-frame{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gr-v-meta.v-loaded:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--v-green)}
+#gr-vision #gr-v-runtime{gap:4px;margin-top:2px;color:var(--sub)}
+#gr-v-idle{font-size:12px;line-height:1.3}
+#gr-vision #gr-v-release{flex:none;padding-inline:2px}
+@media(max-width:1150px),(max-height:660px){
+  #gr-v-idle{font-size:11px}
+  #gr-vision #gr-v-release{min-height:20px;font-size:12px}
+  #gr-vision #gr-v-runtime{margin-top:0}
+  #gr-vision .v-settings .v-block{padding-block:6px;gap:5px}
+}
+#gr-v-mapped{color:var(--accent);font-size:13px}
+#gr-v-detail:not([hidden])+.v-actions{grid-template-columns:1fr}
+#gr-v-detail small{color:var(--accent)}
+#gr-v-detail small{padding:2px 8px;background:var(--pale);border-radius:5px;font-weight:600}
+#gr-v-note,#gr-v-point{font-size:13px;color:var(--sub);line-height:1.55}
+#gr-v-point{display:grid;gap:3px;background:var(--layer);border-radius:7px;padding:10px 12px;overflow-wrap:anywhere}
+#gr-v-point strong{color:var(--ink)}
+#gr-v-point span{font-variant-numeric:tabular-nums}
+#gr-vision .v-range{display:grid;grid-template-columns:63px 1fr 40px;gap:9px;align-items:center}
+#gr-vision .v-range output{font:600 14px ui-monospace,monospace;color:var(--accent);text-align:right}
+#gr-vision .v-stop:enabled{background:#c53630;border-color:#bc312c;color:white}
+#gr-vision .v-work{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto auto clamp(136px,22vh,275px);
+  min-height:0;overflow:hidden;background:var(--layer)
+}
+#gr-vision .v-toolbar{padding:var(--gap) var(--pad);background:var(--layer)}
+#gr-vision .v-toolbar .switch{margin-right:auto;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px}
+#gr-vision .v-toolbar .switch button{border:0;min-height:calc(var(--key) - 6px)}
+#gr-vision .v-stage{position:relative;overflow:hidden;margin-inline:var(--pad);background:radial-gradient(ellipse,#243a55,#0d192b);border-radius:9px;min-height:0}
+#gr-vision .v-click{cursor:crosshair}
+#gr-v-empty{position:absolute;inset:0;color:#cedced;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center}
+#gr-v-empty svg{width:52px;height:52px;stroke-width:1.2;opacity:.72}
+#gr-vision .v-status{padding:10px var(--pad);min-height:40px;font-size:13px;color:var(--sub)}
+#gr-v-info{overflow-wrap:anywhere;max-height:3em;overflow:auto;flex:1}
+#gr-v-info.v-error{color:var(--warn)}
+#gr-v-frame{font:12px ui-monospace,monospace}
+#gr-vision .v-stats{padding:var(--v-gap) var(--pad);border-top:1px solid var(--line);background:var(--surface);font-size:13px;color:var(--sub);justify-content:flex-start;column-gap:clamp(14px,2vw,42px)}
+#gr-vision .v-stats h2{color:var(--ink)}
+#gr-vision .v-stats b{font:600 16px ui-monospace,monospace;color:var(--ink);padding-left:4px}
+#gr-vision .v-stats h2 b{color:var(--accent)}
+#gr-v-speed{margin-left:auto;font-variant-numeric:tabular-nums}
+#gr-vision [data-state]:before{display:inline-block;content:'';height:8px;width:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+#gr-vision [data-state=bound]:before{background:var(--v-green)}
+#gr-vision [data-state=unbound]:before{background:var(--v-red)}
+#gr-vision [data-state=unknown]:before{background:var(--v-gold)}
+#gr-vision .v-table{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr);background:var(--surface)}
+#gr-v-rows{overflow:auto}
+#gr-vision .v-table .v-row{display:grid;grid-template-columns:.7fr 1.4fr 1fr 1fr 1.55fr;align-items:center;text-align:left;gap:9px;padding:9px var(--pad);font-size:13px;border-radius:0;border:0;border-bottom:1px solid var(--line);width:100%;font-weight:500}
+#gr-vision .v-table>.v-row{background:var(--layer);border-top:1px solid var(--line);font-size:12px;color:var(--sub)}
+#gr-vision .v-row span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#gr-vision .v-row[aria-pressed=true]{background:var(--pale);color:var(--accent);box-shadow:inset 3px 0 var(--accent)}
+#gr-vision .v-placeholder{display:grid;place-items:center;color:var(--sub);font-size:13px;height:100%;padding:8px 0}
+#gr-v-modal,#gr-v-handeye,#gr-v-weight,#gr-v-recordDialog{background:var(--surface);width:min(510px,94vw);max-height:90dvh;color:var(--ink);padding:0;border:1px solid var(--line);border-radius:13px;box-shadow:0 24px 70px #03070970}
+#gr-v-modal[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+#gr-v-modal::backdrop,#gr-v-handeye::backdrop,#gr-v-weight::backdrop,#gr-v-recordDialog::backdrop{background:#060b1380}
+#gr-v-modal h1{white-space:nowrap;flex:none}
+#gr-v-explain{color:var(--sub);margin:var(--gap) var(--pad)}
+#gr-v-classes{min-height:0;overflow:auto;padding:0 var(--pad) var(--pad)}
+#gr-v-classes label{display:grid;align-items:center;grid-template-columns:1fr 120px;gap:12px;padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#gr-vision .v-footer{padding:var(--gap) var(--pad);background:var(--layer);justify-content:flex-end}
+#gr-v-confirm{width:auto}
+
+/* Virtual wrist only. Keep the action next to the frozen frame, outside the scrolling table. */
+#gr-v-target{margin:0 var(--pad) var(--v-gap);padding:6px 8px 6px 13px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-size:13px}
+#gr-v-selection{color:var(--accent);white-space:nowrap}
+#gr-v-location{flex:1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#gr-v-execute,#gr-v-apply{width:auto}
+#gr-v-execute{min-height:calc(var(--key) - 4px);padding-inline:16px}
+#gr-v-handeye small{color:var(--sub);line-height:1.6;overflow-wrap:anywhere}
+#gr-v-handeye select{flex:0 1 78%}
+#gr-v-matrix{width:100%;background:var(--layer);border:1px solid var(--border);border-radius:6px;resize:vertical;padding:10px;color:var(--ink);font:13px/1.5 ui-monospace,monospace}
+#gr-v-default{margin-right:auto}
+@media(max-width:1150px),(max-height:710px){
+  #gr-v-target{font-size:12px;gap:7px;padding:4px 6px 4px 8px}
+  #gr-v-execute{padding-inline:10px}
+}
+@media(max-height:800px),(max-width:1150px){
+  #gr-vision{--v-gap:9px}
+  #gr-vision .v-toolbar button{font-size:13px;padding:5px 9px}
+  #gr-vision .v-status{padding-block:6px;min-height:30px}
+}
+@media(max-height:660px){
+  #gr-vision{--v-gap:6px}
+  #gr-vision .v-block{padding-block:8px}
+  #gr-vision .v-toolbar button{font-size:12px}
+  #gr-vision .v-table .v-row{padding-block:6px}
+}
+@media(max-width:1030px){
+  #gr-vision{grid-template-columns:276px minmax(0,1fr);--pad:10px;--gap:6px}
+  #gr-vision .v-stats{font-size:12px;column-gap:10px}
+  #gr-vision .v-stats b{font-size:13px;padding-left:0}
+  #gr-vision .v-toolbar button{font-size:12px;padding:4px 6px}
+  #gr-vision .v-table .v-row{font-size:12px}
+}
+@media(max-width:830px),(max-height:555px){
+  #gr-vision{grid-area:2/1;display:flex;flex-direction:column}
+  #gr-vision .v-work{grid-template-rows:auto clamp(235px,48vw,370px) auto auto 180px}
+  #gr-vision .v-toolbar,#gr-vision .v-stats{flex-wrap:wrap}
+  #gr-vision .v-table{overflow:auto}
+  #gr-vision .v-table .v-row,#gr-v-rows{min-width:420px}
+}
+
+/* Calibrated stereo frames and Base-frame tool poses. */
+#gr-v-scale{
+  position:absolute;right:9px;bottom:9px;pointer-events:none;
+  display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:5px;
+  color:white;background:#0d192bd9;font-size:11px;font-variant-numeric:tabular-nums
+}
+#gr-v-scale i{display:block;width:clamp(40px,6vw,96px);height:6px;border-radius:4px;background:linear-gradient(90deg,#e53128,#ffbe2d,#3ada86,#28b5f1,#2333c4)}
+#gr-v-scale span:last-child{border-left:1px solid #ffffff73;padding-left:7px}
+#gr-vision.v-stereo .v-toolbar{gap:clamp(4px,.6vw,10px);flex-wrap:wrap}
+#gr-vision.v-stereo .v-toolbar button{padding-inline:clamp(5px,.66vw,13px)}
+#gr-vision.v-stereo #gr-v-count{color:var(--safe)}
+#gr-vision.v-stereo .v-table .v-row{grid-template-columns:.44fr .8fr 2.1fr 2fr;gap:6px}
+#gr-vision.v-stereo .v-table button span:nth-child(n+3){font-variant-numeric:tabular-nums}
+#gr-vision.v-stereo #gr-v-point{line-height:1.35;padding:8px 10px}
+#gr-vision.v-stereo #gr-v-point .v-label{font-size:11px;margin-top:2px}
+#gr-vision.v-stereo #gr-v-point b{font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+#gr-vision.v-stereo .v-actions{position:sticky;bottom:0;background:var(--surface)}
+#gr-vision.v-stereo .v-stats{gap:clamp(6px,1.3vw,25px);flex-wrap:wrap}
+#gr-vision.v-stereo #gr-v-detail{gap:6px}
+@media(max-height:810px){
+  #gr-vision.v-stereo .v-block{padding-block:8px;gap:7px}
+  #gr-vision.v-stereo #gr-v-detail{gap:4px}
+  #gr-vision.v-stereo #gr-v-point{gap:1px}
+}
+@media(max-width:1100px){
+  #gr-vision.v-stereo .v-toolbar button{font-size:12px;padding-inline:5px}
+  #gr-vision.v-stereo .v-table .v-row{font-size:11px}
+  #gr-vision.v-stereo .v-table .v-row span:nth-child(n+3){white-space:normal;overflow-wrap:anywhere}
+}
+
+/* Per-component weights are shared by simulation and live vision. */
+#gr-vision.v-components .v-settings .v-block{grid-template-columns:minmax(0,1fr);padding-block:clamp(5px,1vh,14px);gap:clamp(4px,.8vh,10px)}
+#gr-v-components{display:grid;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+#gr-vision #gr-v-components button{
+  display:grid;grid-template-columns:minmax(6.3em,27%) minmax(0,1fr) auto;
+  gap:6px;text-align:left;padding:3px 7px;border:0;border-radius:0;
+  min-height:clamp(25px,3.8vh,36px);font-size:12px;font-weight:500
+}
+#gr-vision #gr-v-components button+button{border-top:1px solid var(--line)}
+#gr-vision #gr-v-components button:enabled:hover{background:var(--pale)}
+#gr-vision #gr-v-components button:disabled{opacity:1;cursor:default}
+#gr-v-components span{overflow:hidden;text-overflow:ellipsis}
+#gr-v-components span:nth-child(2){font:11px ui-monospace,monospace;color:var(--sub)}
+#gr-v-components span:last-child{color:var(--sub)}
+#gr-v-components button:enabled span:last-child{color:var(--accent)}
+#gr-v-components button.v-custom span:nth-child(2){color:var(--v-green)}
+#gr-vision #gr-v-acceptWeight{width:auto}
+#gr-v-weight .v-block,#gr-v-recordDialog .v-block{overflow-wrap:anywhere;font-size:14px}
+#gr-v-weight small,#gr-v-recordDialog small{color:var(--sub);font-size:13px;line-height:1.6}
+#gr-v-weight #gr-v-weightHash{font:11px/1.5 ui-monospace,monospace}
+#gr-vision .v-scope{border-left:3px solid var(--v-gold);background:var(--layer);padding:7px 10px;color:var(--ink)}
+#gr-v-timing{padding:0 var(--pad) 6px;font-size:12px;line-height:1.4;color:var(--sub);font-variant-numeric:tabular-nums}
+@media(max-height:810px){
+  #gr-vision.v-components .v-settings .v-block{padding-block:5px;gap:4px}
+  #gr-vision.v-components .v-actions{padding-block:6px}
+  #gr-vision.v-components #gr-v-point{padding:5px 8px;gap:1px}
+  #gr-vision.v-components #gr-v-point,#gr-vision.v-components #gr-v-point b,#gr-vision.v-components #gr-v-note{font-size:12px}
+}
+@media(max-height:735px){
+  #gr-vision.v-components.v-stereo #gr-v-point{grid-template-columns:auto minmax(0,1fr);column-gap:5px}
+  #gr-vision.v-components #gr-v-point strong,#gr-vision.v-components #gr-v-point span:not(.v-label){grid-column:1/-1}
+  #gr-vision.v-components #gr-v-point .v-label{margin:0}
+  #gr-vision.v-components #gr-v-point b{font-size:11px}
+  #gr-vision.v-components #gr-v-components button{min-height:24px;padding-block:2px}
+}
+#gr-vision #gr-v-prepare{flex:none;padding-inline:2px;margin-left:auto}
+#gr-vision.v-components #gr-v-runtime .v-link{font-size:12px;min-height:21px}
+@media(max-width:1150px){
+  #gr-v-components span:nth-child(2){font-size:10px}
+  #gr-vision #gr-v-components button{grid-template-columns:6.3em minmax(0,1fr) auto;gap:4px;padding-inline:4px}
+}
+@media(max-height:670px){
+  #gr-vision.v-components .v-settings .v-block{padding-block:3px;gap:2px}
+  #gr-vision.v-components .v-actions{padding-block:3px}
+  #gr-vision.v-components .v-settings .v-line button{font-size:12px;min-height:21px;padding-block:2px}
+}
+
+/* One live acquisition path. RGB remains a preview of the same D435i. */
+#gr-v-camera,#gr-v-pipeline{color:var(--ink);font-size:14px}
+#gr-v-readiness{
+  font-size:12px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere;
+  background:var(--layer);border-left:3px solid var(--v-gold);border-radius:4px;padding:6px 9px
+}
+#gr-v-readiness.v-ready{border-color:var(--v-green)}
+
+#gr-v-factory,#gr-v-taught{font-size:12px;color:var(--sub)}
+#gr-vision #gr-v-record{font-size:12px;padding-inline:0}
+#gr-vision #gr-v-confirmRecord{width:auto}
+#gr-v-recordDialog .v-block{line-height:1.6}
+#gr-v-recordDialog #gr-v-recordWarning{color:var(--warn)}

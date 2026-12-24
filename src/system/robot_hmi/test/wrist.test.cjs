@@ -6,6 +6,7 @@ const {runInNewContext}=require('node:vm');
 const engine=runInNewContext(['resources/model.js','src/studio.js'].map(
   p=>readFileSync(join(__dirname,'..',p),'utf8')).join('\n')+
   '\n;()=>studioEngine(studioK)');
+const {detections,capture,begin}=require('./detection_fixture.cjs');
 const near=(a,b,t=.01)=>assert.ok(Math.abs(a-b)<t,`${a} expected near ${b}`);
 test('camera uses the URDF housing, positive optical depth and the moving chassis',()=>{
   const e=engine(),cam=e.wrist();
@@ -28,19 +29,21 @@ test('real joint transforms change the virtual frame, independent of the orbit c
   assert.deepEqual(e.wrist().project(650,150,-300),before);
 });
 test('wrist sees the surface getting closer during approach and lowering',()=>{
-  const e=engine(),p=e.target(),distance=()=>e.wrist().project(p.wx,p.wy,p.z)[2];
+  const e=engine(),p=begin(e,true),distance=()=>e.wrist().project(p.wx,p.wy,p.z)[2];
   const home=distance();
-  e.point('approach');e.advance(30);const above=distance();
+  e.advance(30);const above=distance();
   e.point('lower');e.advance(30);
   assert.ok(home>above&&distance()>200);near(above-distance(),100,.1);
 });
 
-test('all six points stay in the optical frustum from HOME to verification',()=>{
+test('test detections stay in the optical frustum from HOME to verification',()=>{
   for(const dy of [-75,-1,0,70,74,75,100]){
     const e=engine();
     if(dy){
       e.config('distance',Math.abs(dy));e.step(dy>0?'forward':'back');e.advance(60);
     }
+    capture(e);
+    assert.equal(e.points().length,6);
     for(const p of e.points()){
       const cam=e.wrist(),[x,y,d]=cam.project(p.wx,p.wy,p.z);
       assert.ok(d>5&&x>0&&x<cam.width&&y>0&&y<cam.height,p.name+' at Y='+dy);
@@ -48,10 +51,11 @@ test('all six points stay in the optical frustum from HOME to verification',()=>
   }
   for(const lift of [50,100,200])for(let i=0;i<6;i++){
     const e=engine();
-    e.config('lift',lift);e.select(i);
-    const p=e.target();
+    e.config('lift',lift);
+    const p=begin(e,true,detections(e),i);
     for(const step of ['approach','lower','fire']){
-      assert.ok(e.point(step));e.advance(60);
+      if(step!=='approach')assert.ok(e.point(step));
+      e.advance(60);
       const cam=e.wrist(),[x,y,z]=cam.project(p.wx,p.wy,p.z);
       assert.ok(z>5&&x>12&&x<cam.width-12&&y>12&&y<cam.height-12);
     }
@@ -77,7 +81,7 @@ test('wrist depth detects tool occlusion and the lift exposes the intersection f
   assert.equal(e.wrist().sight({wx:0,wy:0,z:900},cad.wristDepth).kind,'outside');
   for(const lift of [50,100,200]){
     assert.ok(e.config('lift',lift));
-    assert.ok(e.point('approach'));e.advance(60);
+    begin(e,true);e.advance(60);
     assert.equal(visibility(),'clear');
     assert.ok(e.point('lower'));e.advance(60);
     assert.equal(visibility(),'occluded');
